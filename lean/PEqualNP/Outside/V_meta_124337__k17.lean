@@ -1621,7 +1621,7 @@ def e4 (a c:ℕ) (xs:List X):List X->Bool :=
   xs
 def b8 (v1 v2 t:ℕ):Bool := true
 def v0 (mode:Bool) (dom:ℕ) (bits:List ℕ) (e n:ℕ) (xs:List X) (F:ℕ->ℕ->ℕ->Bool):Bool :=
- F 0 1 1
+ if n=e then (decide (xs.Pairwise fun a b => j8 b a=false) && y8 mode dom bits [] xs) && F 0 1 1 else F 0 1 1
 def r6 (ttT ttF:ℕ) (v:List W):Bool :=
  @List.rec _ (fun _=>Bool) false
   (fun w _ ih =>
@@ -4885,7 +4885,33 @@ lemma frontier_failure {k k' z:ℕ} {v:List W} {S:Finset ℕ}
   rw [Xctx.hdom] at h
   obtain ⟨xs,hxs,hmap,hxok⟩:=j0 Xctx.hmz Xctx.htm Xctx.hfm mode Xctx.hmode hs.rep haux hcov _
   rw [hxs] at h
-  exact ⟨xs,0,1,1,hlen,hmap,hxok,rfl,by simpa only [v0,d9] using h⟩
+  refine ⟨xs,0,1,1,hlen,hmap,hxok,rfl,?_⟩
+  by_cases eq : v.length=k+1
+  · have hsz:=hm.size
+    have hcard:=hs.rep.card
+    have hndX:(xs.map (fun a=>a.w.tt)).Nodup:=by
+     have:xs.map (fun a=>a.w.tt)=v.map W.tt:=by rw [← hmap,List.map_map];rfl
+     rw [this];exact hs.rep.1
+    have hpwX:xs.Pairwise (fun a b=>a.w.tt≠b.w.tt):=List.pairwise_map.1 hndX
+    have hmemS:∀ a∈xs,a.w.tt∈S:=fun a ha=>hs.rep.mem.2 ⟨a.w,hmap▸List.mem_map_of_mem ha,rfl⟩
+    have hrect:xs.Pairwise (fun a b=>j8 b a=false):=by
+     obtain ⟨x,f,q1,q2,q3⟩:=Q4 (fun _ h=>h) (fun f hf=>b7 Xctx.htm (Xctx.hfm▸hf)) hm.1 hm.2
+     refine hpwX.imp_of_mem fun {a b} ha hb hab=>?_
+     cases hh:j8 b a with
+     | false=>rfl
+     | true =>
+      have hcol:=q3 b.w.tt (hmemS b hb) a.w.tt (hmemS a ha) hab.symm (n6 (hxok b hb) (hxok a ha) hh)
+      have ca:=q2 a.w.tt (hmemS a ha);have cb:=q2 b.w.tt (hmemS b hb);omega
+    have hj0t:y8 mode (bif mode then tm else fm) (bif mode then a6 fm else a6 tm) [] xs=true:=by
+     obtain ⟨j,f,env,col,Pi,hKS,hj⟩:=Min.ks (fun _ h=>h) (fun f hf=>b7 Xctx.htm (Xctx.hfm▸hf)) hm.1 hm.2
+     have hj0:j=0:=by omega
+     subst hj0
+     have hKP0:k7 tm fm S ∅ false 0 f env col Pi :=
+      ⟨hKS,fun h=>Bool.noConfusion h,fun x hx _=>Or.inl (Nat.eq_zero_of_le_zero (hKS.lab x hx))⟩
+     exact u6 hKP0 hs.rep hmap hxok haux (by simp) (by simp) (fun u hu=>⟨hu,by simp⟩)
+      (fun y hy _=>by obtain ⟨w,hw,rfl⟩:=hs.rep.mem.1 hy;obtain ⟨u,hu,rfl⟩:=List.mem_map.1 (hmap.symm▸hw);exact ⟨u,hu,rfl⟩)
+    simp [v0,eq,hrect,d9] at h ⊢; exact h (by simpa using hj0t)
+  · simpa [v0,eq,d9] using h
 theorem O8:∀ (fuel:ℕ) (R:ℕ->ℕ) (k ls0 z:ℕ) (v:List W) (S:Finset ℕ),E1 mode dom tm fm g (bif mode then a6 fm else a6 tm) fuel k ls0 z v=false->p4 mode dom mz P tm k z v S->Cod R v->∀ k' ≤ k,Canon mz tm R ls0 k' S->(∀ q < k',¬ Sol Z0 mz tm q (C mz S))->False:=by
  intro fuel
  induction fuel with
