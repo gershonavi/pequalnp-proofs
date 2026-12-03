@@ -467,6 +467,28 @@ def TF (tm fm t f:ℕ):Prop:=tm.testBit t=true/\fm.testBit f=true
 def Ht (tm fm:ℕ) (S:Finset ℕ) (a b:ℕ):Prop :=
  (∃ t f1 f2,TF tm fm t f1/\TF tm fm t f2/\Uq S a t f1/\Uq S b t f2) /\
  (∃ f t1 t2,TF tm fm t1 f/\TF tm fm t2 f/\Uq S a t1 f/\Uq S b t2 f)
+lemma X6 {m tg k a b c t f:ℕ} {d:Bool} {U:Finset ℕ} (ht:tg.testBit t=true) (hf:tg.testBit f=false) (hl:Live R m tg k (insert (op d a b) U)) (h1:c=a->a∉U) (h2:c=b->b∉U) (hu:Uq (insert a (insert b U)) c t f):Uq (insert (op d a b) U) (if c=a\/c=b then op d a b else c) t f:=by
+ obtain ⟨w,hw,hs⟩:=hl.cov ht hf
+ by_cases hcc:c=a\/c=b
+ · rw [ite_eq_left hcc]
+   have hcU:c∉U:=by rcases hcc with rfl | rfl;exacts [h1 rfl,h2 rfl]
+   have hU:∀ x∈U,¬ l9 x t f:=fun x hx=>hu.2 x (by simp [hx]) (fun e=>hcU (e▸hx))
+   simp only [Finset.mem_insert] at hw
+   rcases hw with rfl | hw
+   · refine ⟨hs,fun x hx hne=>?_⟩
+     simp only [Finset.mem_insert] at hx
+     exact hU x (hx.resolve_left hne)
+   · exact absurd hs (hU w hw)
+ · rw [ite_eq_right hcc]
+   push Not at hcc
+   refine ⟨hu.1,fun x hx hne=>?_⟩
+   simp only [Finset.mem_insert] at hx
+   rcases hx with rfl | hx
+   · intro hsep
+     rcases W3 hsep with h | h
+     · exact hu.2 a (by simp) (Ne.symm hcc.1) h
+     · exact hu.2 b (by simp) (Ne.symm hcc.2) h
+   · exact hu.2 x (by simp [hx]) hne
 def Dom (tm fm u o:ℕ):Prop :=
  (∀ t,tm.testBit t=true->o.testBit t=true->u.testBit t=true) /\
  (∀ f,fm.testBit f=true->o.testBit f=false->u.testBit f=false)
@@ -845,6 +867,9 @@ lemma Min.ks {m tg tm fm k:ℕ} {S:Finset ℕ} (htm:∀ t,tm.testBit t=true->tg.
     have hkb:kb=false:=by simp [kb,hbU]
     have ha':a∉insert b U:=by simp [hab,haU]
     rw [card_insert_of_notMem ha',card_insert_of_notMem hbU];rw [hka,hkb] at hj2;simp at hj2;omega
+lemma Q4 {m tg tm fm k:ℕ} {S:Finset ℕ} (htm:∀ t,tm.testBit t=true->tg.testBit t=true) (hfm:∀ f,fm.testBit f=true->tg.testBit f=false) (hl:Live R m tg k S) (hm:∀ q < k,¬ Sol Z0 m tg q (C m (S:Set ℕ))):∃ (x:ℕ) (f:ℕ->ℕ),S.card + x=k + 1/\(∀ a∈S,f a ≤ x)/\∀ a∈S,∀ b∈S,a≠b->Ht tm fm S a b->f a≠f b:=by
+ obtain ⟨j,_,_,c,_,hKS,hj⟩:=Min.ks htm hfm hl hm
+ exact ⟨j,c,by omega,hKS.lab,fun a ha b hb hab hh=>hKS.ht_ne ha hb hab hh⟩
 def k7 (tm fm:ℕ) (S P:Finset ℕ) (hasHi:Bool) (hi:ℕ)
  (f:ℕ->ℕ->ℕ) (env:ℕ->ℕ->ℕ->Prop) (c:ℕ->ℕ) (Pi:ℕ->ℕ->ℕ->Prop):Prop :=
  KS tm fm S hi f env c Pi /\
@@ -1583,7 +1608,17 @@ def c8 (mode:Bool) (dom:ℕ) (bits:List ℕ) (a:ℕ) (xs:List X):Bool :=
  let pr:=d7 a xs;u0 mode dom bits pr.1 pr.2 pr.2 []
 def j9 (mode:Bool) (dom:ℕ) (bits:List ℕ) (a c':ℕ) (xs:List X):Bool :=
  let pr:=d4 a c' xs;u0 mode dom bits pr.1 pr.2 pr.2 []
-def e4 (a c:ℕ) (xs:List X):List X->Bool := fun _=>true
+def e4 (a c:ℕ) (xs:List X):List X->Bool :=
+ @List.rec _ (fun _=>List X->Bool) (fun _=>true)
+  (fun f _ ih m =>
+   @Bool.rec (fun _=>Bool)
+    (@Bool.rec (fun _=>Bool)
+     (@Bool.rec (fun _=>Bool)
+      (@Bool.rec (fun _=>Bool) (ih (f::m)) false (g3 f m))
+      (ih m) (Nat.beq f.x 0))
+     (ih m) (Nat.beq f.w.tt c))
+    (ih m) (Nat.beq f.w.tt a))
+  xs
 def b8 (v1 v2 t:ℕ):Bool := true
 def v0 (mode:Bool) (dom:ℕ) (bits:List ℕ) (e n:ℕ) (xs:List X) (F:ℕ->ℕ->ℕ->Bool):Bool :=
  F 0 1 1
@@ -2658,10 +2693,37 @@ lemma b7 {mz tm:ℕ} (htm:tm=T&&&mz) {f:ℕ} (hf:(mz^^^tm).testBit f=true):tm.te
  · rfl
  · have hmz:mz.testBit f=true:=by rw [htm,testBit_and,and_eq_true] at h;exact h.2
    rw [hmz,h] at hf;simp at hf
-def NK (R:ℕ->ℕ) (m tg k':ℕ) (S:Finset ℕ):Prop :=
- ∀ d a b S1 k0,k'=k0 + 1->Bi R d a b S S1->Live R m tg k0 S1->S1.card < S.card
-def b6 (tm fm:ℕ) (S:Finset ℕ) (x:ℕ):Prop :=
- ∃ p q,p∈S/\q∈S/\p≠q/\p≠x/\q≠x/\Ht tm fm S p q
+
+
+def A2 (tm fm:ℕ) (S:Finset ℕ) (x y:ℕ):Prop :=
+ ∃ p q,p∈S/\q∈S/\p≠q/\p≠x/\q≠x/\p≠y/\q≠y/\Ht tm fm S p q
+lemma T6 {mz tm fm k0:ℕ} (htm:tm=T&&&mz) (hfm:fm=mz^^^tm) {d:Bool} {a b:ℕ} {S S1:Finset ℕ} (hm:Min R mz tm (k0 + 1) S) (hb:Bi R d a b S S1) (hl:Live R mz tm k0 S1) (hcard:S.card=k0) (haS1:a∈S1) (hbS1:b∈S1) (hav:A2 tm fm S a b):False:=by
+ have hfm_f:∀ f,fm.testBit f=true->tm.testBit f=false:=fun f hf=>b7 htm (hfm▸hf)
+ obtain ⟨hab,U,e1,e2,_⟩:=id hb
+ have hfS:op d a b∉S:=fun h=>hb.fresh hl hm.2 (k8 _ _ (by simpa using h))
+ have hf:op d a b∉U:=fun h=>hfS (by rw [e1];simp [h])
+ have hba:op d a b≠a:=fun e=>hfS (by rw [e,e1];simp)
+ have hbb:op d a b≠b:=fun e=>hfS (by rw [e,e1];simp)
+ have haU:a∈U:=by rw [e2,Finset.mem_insert] at haS1;exact haS1.resolve_left hba.symm
+ have hbU:b∈U:=by rw [e2,Finset.mem_insert] at hbS1;exact hbS1.resolve_left hbb.symm
+ have eS:S=U:=by rw [e1,Finset.insert_eq_of_mem hbU,Finset.insert_eq_of_mem haU]
+ obtain ⟨x,f,h1,h2,h3⟩:=Q4 (fun _ h=>h) hfm_f hl (hb.min hl hm.2).2
+ rw [e2,Finset.card_insert_of_notMem hf] at h1
+ rw [eS] at hcard
+ obtain ⟨p,q,hp,hq,hpq,hpa,hqa,hpb,hqb,hh⟩:=hav
+ have mapU:∀ {u t0 f0},u≠a->u≠b->TF tm fm t0 f0->Uq (insert a (insert b U)) u t0 f0 ->
+  Uq (insert (op d a b) U) u t0 f0:=by
+  intro u t0 f0 hua hub htf hu
+  have hres:=X6 htf.1 (hfm_f f0 htf.2) (e2▸hl) (fun e=>absurd e hua) (fun e=>absurd e hub) hu
+  rwa [ite_eq_right (by rintro (rfl | rfl);exacts [hua rfl,hub rfl])] at hres
+ have hht':Ht tm fm S1 p q:=by
+  rw [e2];rw [e1] at hh
+  obtain ⟨⟨t,f1,f2,tf1,tf2,u1,u2⟩,⟨f0,t1,t2,tf3,tf4,u3,u4⟩⟩:=hh
+  exact ⟨⟨t,f1,f2,tf1,tf2,mapU hpa hpb tf1 u1,mapU hqa hqb tf2 u2⟩,
+   ⟨f0,t1,t2,tf3,tf4,mapU hpa hpb tf3 u3,mapU hqa hqb tf4 u4⟩⟩
+ have mp:p∈S1:=by rw [e2];rw [eS] at hp;simp [hp]
+ have mq:q∈S1:=by rw [e2];rw [eS] at hq;simp [hq]
+ have k1:=h3 _ mp _ mq hpq hht';have c1:=h2 _ mp;have c2:=h2 _ mq;omega
 lemma y7 {fm t:ℕ} {cov:List X} (haux:∀ e∈cov,e.w.aux=c6 false fm e.w.tt) (f:ℕ):(b5 (1<<<t) cov).testBit f=true ↔ fm.testBit f=true/\∃ e∈cov,l9 e.w.tt t f:=by
  induction cov with
  | nil=>simp [b5]
@@ -3843,9 +3905,54 @@ lemma C0 {tm fm:ℕ} {S:Finset ℕ} {a b hi:ℕ} {f:ℕ->ℕ->ℕ} {env:ℕ->ℕ
    have hneb:u.w.tt≠b:=fun e=>hyP (by simp [e])
    exact ⟨u,h4 u huxs hnea hneb,rfl⟩)
   (hndX.sublist h5)
-lemma o1 {mode:Bool} (hmode:mode=false) {mz tm fm k k':ℕ} (htm:tm=T&&&mz) (hfm:fm=mz^^^tm) (hT0:tm≠0) (hT1:tm≠mz) {v:List W} {xs:List X} {S:Finset ℕ} (hrep:Rep v S) (hsub:∀ w∈v,w.tt&&&mz=w.tt) (haux:∀ w∈v,w.aux=c6 mode (bif mode then tm else fm) w.tt) (hmap:xs.map X.w=v) (hxok:∀ a∈xs,w7 tm fm S a) (hm:Min R mz tm k' S) (hk:k' ≤ k):∃ y v1 v2,(∀ F:ℕ->ℕ->ℕ->Bool,v0 mode (bif mode then tm else fm) (bif mode then a6 fm else a6 tm) (k + 1) v.length xs F=F y v1 v2)/\(y=0\/(y=1/\v.length=k/\NK R mz tm k' S))/\(v.length=k->y=0->∀ x∈S,b8 v1 v2 x=false->b6 tm fm S x):=by
- refine ⟨0,1,1,fun _=>rfl,inl rfl,fun _ _ _ _ h=>?_⟩
- simp [b8] at h
+lemma B2 {tm fm a c:ℕ} {S:Finset ℕ}:∀ (xs m:List X),(xs.map (fun e=>e.w.tt)).Nodup->(∀ e∈xs,∀ u∈m,e.w.tt≠u.w.tt)->(∀ e∈xs,e.w.tt∈S/\w7 tm fm S e)->(∀ e∈m,e.w.tt∈S/\w7 tm fm S e/\e.w.tt≠a/\e.w.tt≠c)->e4 a c xs m=false->A2 tm fm S a c:=by
+ intro xs
+ induction xs with
+ | nil=>intro m _ _ _ _ h;simp [e4] at h
+ | cons f rest ih =>
+  intro m hnd hdisj hxs hm h
+  rw [List.map_cons,List.nodup_cons] at hnd
+  have hrest_xs:∀ e∈rest,e.w.tt∈S/\w7 tm fm S e:=fun e he=>hxs e (by simp [he])
+  have hrest_disj:∀ e∈rest,∀ u∈m,e.w.tt≠u.w.tt:=fun e he=>hdisj e (by simp [he])
+  change @Bool.rec (fun _=>Bool)
+   (@Bool.rec (fun _=>Bool)
+    (@Bool.rec (fun _=>Bool)
+     (@Bool.rec (fun _=>Bool) (e4 a c rest (f::m)) false (g3 f m))
+     (e4 a c rest m) (Nat.beq f.x 0))
+    (e4 a c rest m) (Nat.beq f.w.tt c))
+   (e4 a c rest m) (Nat.beq f.w.tt a)=false at h
+  cases ha:Nat.beq f.w.tt a with
+  | true=>rw [ha] at h;exact ih m hnd.2 hrest_disj hrest_xs hm h
+  | false =>
+   have hfa:f.w.tt≠a:=fun eq=>by rw [eq,Nat.beq_refl] at ha;simp at ha
+   rw [ha] at h
+   cases hc:Nat.beq f.w.tt c with
+   | true=>rw [hc] at h;exact ih m hnd.2 hrest_disj hrest_xs hm h
+   | false =>
+    have hfc:f.w.tt≠c:=fun eq=>by rw [eq,Nat.beq_refl] at hc;simp at hc
+    rw [hc] at h
+    cases hx0:Nat.beq f.x 0 with
+    | true=>rw [hx0] at h;exact ih m hnd.2 hrest_disj hrest_xs hm h
+    | false =>
+     rw [hx0] at h
+     cases hh:g3 f m with
+     | true =>
+      obtain ⟨e,hem,hfe⟩:=j7.1 hh
+      obtain ⟨hfS,hfok⟩:=hxs f (by simp)
+      obtain ⟨heS,heok,hea,hec⟩:=hm e hem
+      exact ⟨f.w.tt,e.w.tt,hfS,heS,hdisj f (by simp) e hem,hfa,hea,hfc,hec,n6 hfok heok hfe⟩
+     | false =>
+      rw [hh] at h
+      refine ih (f::m) hnd.2 ?_ hrest_xs ?_ h
+      · intro e he u hu
+        rcases List.mem_cons.1 hu with rfl | hu
+        · intro eq;exact hnd.1 (List.mem_map.2 ⟨e,he,eq⟩)
+        · exact hrest_disj e he u hu
+      · intro e he
+        rcases List.mem_cons.1 he with rfl | he
+        · obtain ⟨hfS,hfok⟩:=hxs e (by simp);exact ⟨hfS,hfok,hfa,hfc⟩
+        · exact hm e he
+
 def I0 (n x:ℕ):Prop:=∀ i,x.testBit i=true->i % 4=0/\i / 4 < n
 lemma za4 {n:ℕ} {x:ℕ} (h:I0 n x):x=pk n (fun j=>(x.testBit (4 * j)).toNat):=by
  apply eq_of_testBit_eq;intro i
@@ -4455,11 +4562,11 @@ lemma W5 (mode:Bool) (dom tm fm:ℕ) (bits:List ℕ) (lb:ℕ) (f:ℕ->ℕ->List 
  unfold M1 x5;cases ble n e <;> cases ble (Nat.succ n) e <;> rfl
 lemma T3 (mode:Bool) (dom tm fm:ℕ) (bits:List ℕ) (lb H:ℕ) (f:ℕ->ℕ->List W->Bool) (g e n v1 v2 z:ℕ) (v:List W) (xs:List X):o6 mode dom tm fm bits lb H f g e n v1 v2 z v xs=y0 (C9 lb H (fun nl=>x5 e n (Y0 mode dom tm fm bits (f nl) g e n v1 v2 z v xs))) xs:=by
  unfold o6 x5;cases ble n e <;> cases ble (Nat.succ n) e <;> rfl
-lemma NK.sizeB {m tg k k':ℕ} {S S1:Finset ℕ} {d:Bool} {a b n y:ℕ} (hn:S.card=n) (hm:Min R m tg (k' + 1) S) (hk:k' + 1 ≤ k) (hb:Bi R d a b S S1) (hl:Live R m tg k' S1) (hy:y=0\/(y=1/\n=k/\NK R m tg (k' + 1) S)):S1.card ≤ k - y:=by
- have hs:=(hb.min hl hm.2).size
- rcases hy with rfl | ⟨rfl,h1,h2⟩
- · omega
- · have:=h2 d a b S1 k' rfl hb hl;omega
+lemma childBudget {m tg k k':ℕ} {S S1:Finset ℕ} {d:Bool} {a b:ℕ}
+    (hm:Min R m tg (k'+1) S) (hk:k'+1 ≤ k) (hb:Bi R d a b S S1)
+    (hl:Live R m tg k' S1) : S1.card ≤ k := by
+  have := (hb.min hl hm.2).size
+  omega
 def Cod (R:ℕ->ℕ) (v:List W):Prop:=∀ w∈v,w.r=0\/w.r=R w.tt
 lemma Bi.rel {R':ℕ->ℕ} {a b:ℕ} {d:Bool} {S S':Finset ℕ} (h:Bi R d a b S S') (hR:∀ d a b,Al R d a b->Al R' d a b):Bi R' d a b S S':=by
  obtain ⟨hab,U,e1,e2,hal⟩:=h;exact ⟨hab,U,e1,e2,hR _ _ _ hal⟩
@@ -4576,7 +4683,7 @@ lemma N0 {k k' z:ℕ} {v r:List W} {S S':Finset ℕ} {d':Bool} {a c:W} {ka kc:Bo
  · change ((z + (a.c&&&c.c) - (h9 mode dom d' a c).c)&&&g == g)=true
    rw [beq_iff_eq,e1,Xctx.hg,x9 (fun j hj=>(num j hj).2.2.2.1)]
    intro j hj;exact (num j hj).2.2.1
-lemma f5 {f:ℕ->List W->Bool} {e n v1 v2 z k k':ℕ} {v:List W} {xs:List X} {S S':Finset ℕ} {ax cx:X} {d':Bool} (hs:p4 mode dom mz P tm (k + 1) z v S) (hm:Min R mz tm (k' + 1) S) (hk:k' ≤ k) (hn:n=v.length) (hmap:xs.map X.w=v) (hxok:∀ a∈xs,w7 tm fm S a) (hSe:S'.card ≤ e) (hk1:n=e->n=k + 1/\∀ x∈S,b8 v1 v2 x=false->b6 tm fm S x) (hk2:n < e->e=k + 1) (hb:Bi R d' ax.w.tt cx.w.tt S S') (hl:Live R mz tm k' S') (ha:ax.w∈v) (hc:cx.w∈v) (hax:w7 tm fm S ax) (hcx:w7 tm fm S cx) (hp:x5 e n (Y0 mode dom tm fm (bif mode then a6 fm else a6 tm) f g e n v1 v2 z v xs) ax.w cx.w (bif d' then Nat.beq (land ax.y cx.w.tt) 0 else Nat.beq (land ax.x cx.w.tt) ax.x) (bif d' then Nat.beq (land cx.y ax.w.tt) 0 else Nat.beq (land cx.x ax.w.tt) cx.x) (h9 mode dom d' ax.w cx.w).tt (h9 mode dom d' ax.w cx.w).a (h9 mode dom d' ax.w cx.w).b=false):∃ z' r,f z' r=false/\p4 mode dom mz P tm k z' r S'/\∀ w∈r,w=h9 mode dom d' ax.w cx.w\/w∈v:=by
+lemma f5 {f:ℕ->List W->Bool} {e n v1 v2 z k k':ℕ} {v:List W} {xs:List X} {S S':Finset ℕ} {ax cx:X} {d':Bool} (hs:p4 mode dom mz P tm (k + 1) z v S) (hm:Min R mz tm (k' + 1) S) (hk:k' ≤ k) (hn:n=v.length) (hmap:xs.map X.w=v) (hxok:∀ a∈xs,w7 tm fm S a) (hSe:S'.card ≤ e) (hk1:n=e->n=k + 1) (hk2:n < e->e=k + 1) (hb:Bi R d' ax.w.tt cx.w.tt S S') (hl:Live R mz tm k' S') (ha:ax.w∈v) (hc:cx.w∈v) (hax:w7 tm fm S ax) (hcx:w7 tm fm S cx) (hp:x5 e n (Y0 mode dom tm fm (bif mode then a6 fm else a6 tm) f g e n v1 v2 z v xs) ax.w cx.w (bif d' then Nat.beq (land ax.y cx.w.tt) 0 else Nat.beq (land ax.x cx.w.tt) ax.x) (bif d' then Nat.beq (land cx.y ax.w.tt) 0 else Nat.beq (land cx.x ax.w.tt) cx.x) (h9 mode dom d' ax.w cx.w).tt (h9 mode dom d' ax.w cx.w).a (h9 mode dom d' ax.w cx.w).b=false):∃ z' r,f z' r=false/\p4 mode dom mz P tm k z' r S'/\∀ w∈r,w=h9 mode dom d' ax.w cx.w\/w∈v:=by
  subst hn
  set a:=ax.w;set c:=cx.w
  have hmin:=hb.min hl hm.2
@@ -4639,7 +4746,11 @@ lemma f5 {f:ℕ->List W->Bool} {e n v1 v2 z k k':ℕ} {v:List W} {xs:List X} {S 
     have hlenk:=hk2 (by omega)
     have hcardS:S.card=k':=by have:=hs.rep.card;have:=hmin.size;omega
     refine ⟨?_,?_⟩
-    · rfl
+    · cases hne:e4 a.tt c.tt xs [] with
+      | true=>rfl
+      | false =>
+       exfalso
+       exact T6 Xctx.htm Xctx.hfm hm hb hl hcardS q1 q2 (B2 xs [] hndX (by simp) hxsS (by simp) hne)
     · obtain ⟨f0,env0,c0,Pi0,hKP⟩:=H5 (fun _ h=>h) hfm_f hm hb hl hcardS q1 q2
       rw [Xctx.hdom];exact C1 hKP hs.rep hmap hxok haux'
    have hj12:v.length + 2=e->j9 mode dom (bif mode then a6 fm else a6 tm) a.tt c.tt xs=true:=by
@@ -4655,7 +4766,7 @@ lemma f5 {f:ℕ->List W->Bool} {e n v1 v2 z k k':ℕ} {v:List W} {xs:List X} {S 
    have hvca:v.length=e->b8 v1 v2 a.tt=true /\
     c9 mode dom (bif mode then a6 fm else a6 tm) a.tt xs=true:=by
     intro heq
-    obtain ⟨hlenk,havF⟩:=hk1 heq
+    have hlenk:=hk1 heq
     have hcardS:S.card=k' + 1:=by have:=hs.rep.card;have:=hmin.size;omega
     refine ⟨?_,?_⟩
     · rfl
@@ -4674,7 +4785,7 @@ lemma f5 {f:ℕ->List W->Bool} {e n v1 v2 z k k':ℕ} {v:List W} {xs:List X} {S 
    have hvcc:v.length=e->b8 v1 v2 c.tt=true /\
     c9 mode dom (bif mode then a6 fm else a6 tm) c.tt xs=true:=by
     intro heq
-    obtain ⟨hlenk,havF⟩:=hk1 heq
+    have hlenk:=hk1 heq
     have hcardS:S.card=k' + 1:=by have:=hs.rep.card;have:=hmin.size;omega
     refine ⟨?_,?_⟩
     · rfl
@@ -4691,7 +4802,7 @@ lemma f5 {f:ℕ->List W->Bool} {e n v1 v2 z k k':ℕ} {v:List W} {xs:List X} {S 
    have hlen:=s1.len;simp only [Bool.cond_false] at hlen
    have hmid:=z7 Xctx.hmode Xctx.hdom Xctx.htm (t4 hp (fun h=>⟨fa q1,fc q2⟩) (fun h=>inl (fa q1))) hnea hnec hguard hd0 hdm hs.aux hdv hins
    exact fin (fun h=>V7 _ _ _ _) (by simpa using c3) c4 (by rw [← m6];exact (v8 hmid).1 (fa q1) (fc q2))
-lemma M0 {R:ℕ->ℕ} {ls0:ℕ} {f:ℕ->ℕ->List W->Bool} {e n v1 v2 z k k':ℕ} {v:List W} {xs:List X} {S S':Finset ℕ} {x y:ℕ} {d':Bool} (hs:p4 mode dom mz P tm (k + 1) z v S) (hm:Min Z0 mz tm (k' + 1) S) (hk:k' ≤ k) (hn:n=v.length) (hmap:xs.map X.w=v) (hxok:∀ a∈xs,w7 tm fm S a) (hSe:S'.card ≤ e) (hk1:n=e->n=k + 1/\∀ u∈S,b8 v1 v2 u=false->b6 tm fm S u) (hk2:n < e->e=k + 1) (hbi:Bi R d' x y S S') (hl:Live Z0 mz tm k' S') (hcod:Cod R v) (hpor:ls0=0\/x=ls0\/y=ls0\/ls0 < op d' x y) (hp:t3 mode dom tm fm (bif mode then a6 fm else a6 tm) ls0 f g e n v1 v2 z v xs=false):∃ z' r,f (op d' x y) z' r=false/\p4 mode dom mz P tm k z' r S'/\∀ w∈r,(w.tt=op d' x y/\w.r=0)\/w∈v:=by
+lemma M0 {R:ℕ->ℕ} {ls0:ℕ} {f:ℕ->ℕ->List W->Bool} {e n v1 v2 z k k':ℕ} {v:List W} {xs:List X} {S S':Finset ℕ} {x y:ℕ} {d':Bool} (hs:p4 mode dom mz P tm (k + 1) z v S) (hm:Min Z0 mz tm (k' + 1) S) (hk:k' ≤ k) (hn:n=v.length) (hmap:xs.map X.w=v) (hxok:∀ a∈xs,w7 tm fm S a) (hSe:S'.card ≤ e) (hk1:n=e->n=k + 1) (hk2:n < e->e=k + 1) (hbi:Bi R d' x y S S') (hl:Live Z0 mz tm k' S') (hcod:Cod R v) (hpor:ls0=0\/x=ls0\/y=ls0\/ls0 < op d' x y) (hp:t3 mode dom tm fm (bif mode then a6 fm else a6 tm) ls0 f g e n v1 v2 z v xs=false):∃ z' r,f (op d' x y) z' r=false/\p4 mode dom mz P tm k z' r S'/\∀ w∈r,(w.tt=op d' x y/\w.r=0)\/w∈v:=by
  rw [W4] at hp
  obtain ⟨a,ha,rfl⟩:=hs.rep.mem.1 hbi.sub.1
  obtain ⟨c,hc,rfl⟩:=hs.rep.mem.1 hbi.sub.2.1
@@ -4715,7 +4826,7 @@ lemma M0 {R:ℕ->ℕ} {ls0:ℕ} {f:ℕ->ℕ->List W->Bool} {e n v1 v2 z k k':ℕ
    change f (op d' cx.w.tt ax.w.tt) z' r=false at hf
    rw [o0] at hf
    exact ⟨z',r,hf,hst,fun w hw=>(hmem w hw).imp (fun e'=>⟨by rw [e'];exact o0 d' cx.w.tt ax.w.tt,by rw [e'];rfl⟩) id⟩
-lemma W6 {R:ℕ->ℕ} {lb:ℕ} {f:ℕ->ℕ->List W->Bool} {e n v1 v2 z k k':ℕ} {v:List W} {xs:List X} {S S':Finset ℕ} {x y:ℕ} {d':Bool} (hs:p4 mode dom mz P tm (k + 1) z v S) (hm:Min Z0 mz tm (k' + 1) S) (hk:k' ≤ k) (hn:n=v.length) (hmap:xs.map X.w=v) (hxok:∀ a∈xs,w7 tm fm S a) (hSe:S'.card ≤ e) (hk1:n=e->n=k + 1/\∀ u∈S,b8 v1 v2 u=false->b6 tm fm S u) (hk2:n < e->e=k + 1) (hbi:Bi Z0 d' x y S S') (hl:Live Z0 mz tm k' S') (hcod:∀ w∈v,w.r=R w.tt) (hxR:R x≠0) (hyR:R y≠0) (hlb:lb ≤ gkey (R x) (R y) d') (hp:M1 mode dom tm fm (bif mode then a6 fm else a6 tm) lb f g e n v1 v2 z v xs=false):∃ z' r,f (gkey (R x) (R y) d' + 1) z' r=false/\p4 mode dom mz P tm k z' r S'/\∀ w∈r,(w.tt=op d' x y/\w.r=0)\/w∈v:=by
+lemma W6 {R:ℕ->ℕ} {lb:ℕ} {f:ℕ->ℕ->List W->Bool} {e n v1 v2 z k k':ℕ} {v:List W} {xs:List X} {S S':Finset ℕ} {x y:ℕ} {d':Bool} (hs:p4 mode dom mz P tm (k + 1) z v S) (hm:Min Z0 mz tm (k' + 1) S) (hk:k' ≤ k) (hn:n=v.length) (hmap:xs.map X.w=v) (hxok:∀ a∈xs,w7 tm fm S a) (hSe:S'.card ≤ e) (hk1:n=e->n=k + 1) (hk2:n < e->e=k + 1) (hbi:Bi Z0 d' x y S S') (hl:Live Z0 mz tm k' S') (hcod:∀ w∈v,w.r=R w.tt) (hxR:R x≠0) (hyR:R y≠0) (hlb:lb ≤ gkey (R x) (R y) d') (hp:M1 mode dom tm fm (bif mode then a6 fm else a6 tm) lb f g e n v1 v2 z v xs=false):∃ z' r,f (gkey (R x) (R y) d' + 1) z' r=false/\p4 mode dom mz P tm k z' r S'/\∀ w∈r,(w.tt=op d' x y/\w.r=0)\/w∈v:=by
  rw [W5] at hp
  obtain ⟨a,ha,rfl⟩:=hs.rep.mem.1 hbi.sub.1
  obtain ⟨c,hc,rfl⟩:=hs.rep.mem.1 hbi.sub.2.1
@@ -4733,7 +4844,7 @@ lemma W6 {R:ℕ->ℕ} {lb:ℕ} {f:ℕ->ℕ->List W->Bool} {e n v1 v2 z k k':ℕ}
    obtain ⟨z',r,hf,hst,hmem⟩:=f5 Xctx hs hm hk hn hmap hxok hSe hk1 hk2 hbi.symm hl hc ha (hxok cx hcxm) (hxok ax haxm) (D7 h d' mode dom hlb2)
    rw [n8,hcod ax.w ha,hcod cx.w hc] at hf
    exact ⟨z',r,hf,hst,fun w hw=>(hmem w hw).imp (fun e'=>⟨by rw [e'];exact o0 d' cx.w.tt ax.w.tt,by rw [e'];rfl⟩) id⟩
-lemma D0 {R:ℕ->ℕ} {lb H:ℕ} {f:ℕ->ℕ->List W->Bool} {e n v1 v2 z k k':ℕ} {v:List W} {xs:List X} {S S':Finset ℕ} {x y:ℕ} {d':Bool} (hs:p4 mode dom mz P tm (k + 1) z v S) (hm:Min Z0 mz tm (k' + 1) S) (hk:k' ≤ k) (hn:n=v.length) (hmap:xs.map X.w=v) (hxok:∀ a∈xs,w7 tm fm S a) (hSe:S'.card ≤ e) (hk1:n=e->n=k + 1/\∀ u∈S,b8 v1 v2 u=false->b6 tm fm S u) (hk2:n < e->e=k + 1) (hbi:Bi Z0 d' x y S S') (hl:Live Z0 mz tm k' S') (hcod:∀ w∈v,w.r=R w.tt) (hxR:R x≠0) (hyR:R y≠0) (hlb:lb ≤ gkey (R x) (R y) d') (hhb:hb H (gkey (R x) (R y) d')=true) (hp:o6 mode dom tm fm (bif mode then a6 fm else a6 tm) lb H f g e n v1 v2 z v xs=false):∃ z' r,f (gkey (R x) (R y) d' + 1) z' r=false/\p4 mode dom mz P tm k z' r S'/\∀ w∈r,(w.tt=op d' x y/\w.r=0)\/w∈v:=by
+lemma D0 {R:ℕ->ℕ} {lb H:ℕ} {f:ℕ->ℕ->List W->Bool} {e n v1 v2 z k k':ℕ} {v:List W} {xs:List X} {S S':Finset ℕ} {x y:ℕ} {d':Bool} (hs:p4 mode dom mz P tm (k + 1) z v S) (hm:Min Z0 mz tm (k' + 1) S) (hk:k' ≤ k) (hn:n=v.length) (hmap:xs.map X.w=v) (hxok:∀ a∈xs,w7 tm fm S a) (hSe:S'.card ≤ e) (hk1:n=e->n=k + 1) (hk2:n < e->e=k + 1) (hbi:Bi Z0 d' x y S S') (hl:Live Z0 mz tm k' S') (hcod:∀ w∈v,w.r=R w.tt) (hxR:R x≠0) (hyR:R y≠0) (hlb:lb ≤ gkey (R x) (R y) d') (hhb:hb H (gkey (R x) (R y) d')=true) (hp:o6 mode dom tm fm (bif mode then a6 fm else a6 tm) lb H f g e n v1 v2 z v xs=false):∃ z' r,f (gkey (R x) (R y) d' + 1) z' r=false/\p4 mode dom mz P tm k z' r S'/\∀ w∈r,(w.tt=op d' x y/\w.r=0)\/w∈v:=by
  rw [T3] at hp
  obtain ⟨a,ha,rfl⟩:=hs.rep.mem.1 hbi.sub.1
  obtain ⟨c,hc,rfl⟩:=hs.rep.mem.1 hbi.sub.2.1
@@ -4758,8 +4869,8 @@ lemma frontier_failure {k k' z:ℕ} {v:List W} {S:Finset ℕ}
     (hs:p4 mode dom mz P tm k z v S) (hm:Min Z0 mz tm k' S) (hk:k' ≤ k)
     (h:withFrontier mode dom (bif mode then a6 fm else a6 tm) k v next=false):
     ∃ xs y v1 v2,2 ≤ v.length /\ xs.map X.w=v /\ (∀ a∈xs,w7 tm fm S a) /\
-    (y=0 ∨ (y=1 /\ v.length=k /\ NK Z0 mz tm k' S)) /\
-    (v.length=k -> y=0 -> ∀ u∈S,b8 v1 v2 u=false -> b6 tm fm S u) /\
+    (y=0) /\
+    
     next (k-1) (k-y) v.length v1 v2 xs=false := by
  unfold withFrontier at h
  rw [d9,B4,bR] at h
@@ -4774,10 +4885,7 @@ lemma frontier_failure {k k' z:ℕ} {v:List W} {S:Finset ℕ}
   rw [Xctx.hdom] at h
   obtain ⟨xs,hxs,hmap,hxok⟩:=j0 Xctx.hmz Xctx.htm Xctx.hfm mode Xctx.hmode hs.rep haux hcov _
   rw [hxs] at h
-  obtain ⟨y,v1,v2,hFy,hyk,hvc⟩:=o1 Xctx.hmode Xctx.htm Xctx.hfm Xctx.hT0 Xctx.hT1 hs.rep hs.sub haux hmap hxok hm hk
-  have hy:=(hFy _).symm.trans h
-  simp only [d9] at hy
-  exact ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hvc,hy⟩
+  exact ⟨xs,0,1,1,hlen,hmap,hxok,rfl,by simpa only [v0,d9] using h⟩
 theorem O8:∀ (fuel:ℕ) (R:ℕ->ℕ) (k ls0 z:ℕ) (v:List W) (S:Finset ℕ),E1 mode dom tm fm g (bif mode then a6 fm else a6 tm) fuel k ls0 z v=false->p4 mode dom mz P tm k z v S->Cod R v->∀ k' ≤ k,Canon mz tm R ls0 k' S->(∀ q < k',¬ Sol Z0 mz tm q (C mz S))->False:=by
  intro fuel
  induction fuel with
@@ -4788,24 +4896,19 @@ theorem O8:∀ (fuel:ℕ) (R:ℕ->ℕ) (k ls0 z:ℕ) (v:List W) (S:Finset ℕ),E
   · exact guard.sound Xctx.hfm hb ((hc.live.sol).mono hk (fun _ hx=>hs.rep.mem.mp hx))
   have hn:=Bool.eq_false_iff.mpr hb
   simp only [E1,hn,Bool.false_eq_true,ite_false] at h
-  obtain ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hvc,hy⟩:=frontier_failure Xctx hs ⟨hc.live,hmin⟩ hk h
+  obtain ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hy⟩:=frontier_failure Xctx hs ⟨hc.live,hmin⟩ hk h
   cases hc with
   | stop hcard1 _ =>
    have:=hs.rep.card;omega
   | @bi ls0' k0 d a b S S1 hbi hpor hc1 =>
    obtain ⟨k,rfl⟩:∃ j,k=j + 1:=⟨k - 1,by omega⟩
    have hbi0:Bi Z0 d a b S S1:=hbi.rel fun _ _ _ _=>E5 _ _ _
-   have hSe:=NK.sizeB hs.rep.card ⟨hbi0.live hc1.live,hmin⟩ hk hbi0 hc1.live hyk
-   have hk1:v.length=k + 1 - y->v.length=k + 1/\∀ u∈S,b8 v1 v2 u=false->b6 tm fm S u:=fun heq=>by
-    rcases hyk with rfl | ⟨rfl,hvk,_⟩
-    · exact ⟨by omega,hvc (by omega) rfl⟩
-    · omega
-   have hk2:v.length < k + 1 - y->k + 1 - y=k + 1:=fun heq=>by
-    rcases hyk with rfl | ⟨rfl,hvk,_⟩ <;> omega
-   obtain ⟨z',r,hf,hst,hmem⟩:=M0 Xctx hs ⟨hbi0.live hc1.live,hmin⟩ (by omega) rfl hmap hxok hSe hk1 hk2 hbi hc1.live hcod hpor hy
+   subst y
+   have hSe:=childBudget ⟨hbi0.live hc1.live,hmin⟩ hk hbi0 hc1.live
+   obtain ⟨z',r,hf,hst,hmem⟩:=M0 Xctx hs ⟨hbi0.live hc1.live,hmin⟩ (by omega) rfl hmap hxok hSe id (fun _=>rfl) hbi hc1.live hcod hpor hy
    have hcod':Cod R r:=fun w hw=>(hmem w hw).elim (fun e=>inl e.2) (hcod w)
    exact ih R k (op d a b) z' r S1 hf hst hcod' k0 (by omega) hc1 (hbi0.min hc1.live hmin).2
-lemma n5 {R:ℕ->ℕ} {K k z y v1 v2:ℕ} {v:List W} {xs:List X} {S:Finset ℕ} (hs:p4 mode dom mz P tm k z v S) (hcod:∀ w∈v,w.r=R w.tt) (hlen:2 ≤ v.length) (hmap:xs.map X.w=v) (hxok:∀ a∈xs,w7 tm fm S a) {k':ℕ} (hk:k' ≤ k) (hkK:k' ≤ K) (hlR:Live R mz tm k' S) (hmW:∀ q < k',¬ Sol Z0 mz tm q (C mz ({x | R x≠0} ∪ (S:Set ℕ)))) (hy:y=0\/(y=1/\v.length=k/\NK Z0 mz tm k' S)) (hvc:v.length=k->y=0->∀ u∈S,b8 v1 v2 u=false->b6 tm fm S u) (hnp:t3 mode dom tm fm (bif mode then a6 fm else a6 tm) 0 (E1 mode dom tm fm g (bif mode then a6 fm else a6 tm) K (k - 1)) g (k - y) v.length v1 v2 z v xs=false):False:=by
+lemma n5 {R:ℕ->ℕ} {K k z y v1 v2:ℕ} {v:List W} {xs:List X} {S:Finset ℕ} (hs:p4 mode dom mz P tm k z v S) (hcod:∀ w∈v,w.r=R w.tt) (hlen:2 ≤ v.length) (hmap:xs.map X.w=v) (hxok:∀ a∈xs,w7 tm fm S a) {k':ℕ} (hk:k' ≤ k) (hkK:k' ≤ K) (hlR:Live R mz tm k' S) (hmW:∀ q < k',¬ Sol Z0 mz tm q (C mz ({x | R x≠0} ∪ (S:Set ℕ)))) (hy:y=0) (hnp:t3 mode dom tm fm (bif mode then a6 fm else a6 tm) 0 (E1 mode dom tm fm g (bif mode then a6 fm else a6 tm) K (k - 1)) g (k - y) v.length v1 v2 z v xs=false):False:=by
  have hmin2:∀ q < k',¬ Sol Z0 mz tm q (C mz S):=fun q hq hs'=>hmW q hq (hs'.mono le_rfl (z6 Set.subset_union_right))
  have hcanon:=J6 k' R 0 S ⟨hlR,hmin2⟩ (zb0 R mz tm k' S)
  cases hcanon with
@@ -4814,14 +4917,9 @@ lemma n5 {R:ℕ->ℕ} {K k z y v1 v2:ℕ} {v:List W} {xs:List X} {S:Finset ℕ} 
  | @bi ls0' k0 d a b S S1 hbi hpor hc1 =>
   obtain ⟨k,rfl⟩:∃ j,k=j + 1:=⟨k - 1,by omega⟩
   have hbi0:Bi Z0 d a b S S1:=hbi.rel fun _ _ _ _=>E5 _ _ _
-  have hSe:=NK.sizeB hs.rep.card ⟨hbi0.live hc1.live,hmin2⟩ hk hbi0 hc1.live hy
-  have hk1:v.length=k + 1 - y->v.length=k + 1/\∀ u∈S,b8 v1 v2 u=false->b6 tm fm S u:=fun heq=>by
-   rcases hy with rfl | ⟨rfl,hvk,_⟩
-   · exact ⟨by omega,hvc (by omega) rfl⟩
-   · omega
-  have hk2:v.length < k + 1 - y->k + 1 - y=k + 1:=fun heq=>by
-   rcases hy with rfl | ⟨rfl,hvk,_⟩ <;> omega
-  obtain ⟨z',r,hf,hst,hmem⟩:=M0 Xctx hs ⟨hbi0.live hc1.live,hmin2⟩ (by omega) rfl hmap hxok hSe hk1 hk2 hbi hc1.live (fun w hw=>inr (hcod w hw)) hpor hnp
+  subst y
+  have hSe:=childBudget ⟨hbi0.live hc1.live,hmin2⟩ hk hbi0 hc1.live
+  obtain ⟨z',r,hf,hst,hmem⟩:=M0 Xctx hs ⟨hbi0.live hc1.live,hmin2⟩ (by omega) rfl hmap hxok hSe id (fun _=>rfl) hbi hc1.live (fun w hw=>inr (hcod w hw)) hpor hnp
   have hcod':Cod R r:=fun w hw=>(hmem w hw).elim (fun e=>inl e.2) (fun h=>inr (hcod w h))
   exact O8 Xctx K R k (op d a b) z' r S1 hf hst hcod' k0 (by omega) hc1 (hbi0.min hc1.live hmin2).2
 theorem y4 {R:ℕ->ℕ} (hRle:∀ x,R x ≤ 15) (hRinj:∀ x y,R x≠0->R x=R y->x=y) {K:ℕ}:∀ (fuel k lb z:ℕ) (v:List W) (S:Finset ℕ),A0 mode dom tm fm g K (bif mode then a6 fm else a6 tm) fuel k lb z v=false->p4 mode dom mz P tm k z v S->(∀ w∈v,w.r=R w.tt)->∀ k' ≤ k,k' ≤ K->LiveL R lb mz tm k' S->(∀ q < k',¬ Sol Z0 mz tm q (C mz ({x | R x≠0} ∪ (S:Set ℕ))))->False:=by
@@ -4835,19 +4933,14 @@ theorem y4 {R:ℕ->ℕ} (hRle:∀ x,R x ≤ 15) (hRinj:∀ x y,R x≠0->R x=R y-
   · exact guard.sound Xctx.hfm hb ((hl.toZ0.sol).mono hk (fun _ hx=>hs.rep.mem.mp hx))
   have hn:=Bool.eq_false_iff.mpr hb
   simp only [A0,hn,Bool.false_eq_true,ite_false] at h
-  obtain ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hvc,hy⟩:=frontier_failure Xctx hs hmin hk h
+  obtain ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hy⟩:=frontier_failure Xctx hs hmin hk h
   obtain ⟨hyO,hyP⟩:=or_false' hy
   rcases T7 hRle hRinj hl hmW with hlR | ⟨k0,d,a,b,S1,rfl,ha,hb',hlb,hbi,hl1⟩
-  · exact n5 Xctx hs hcod hlen hmap hxok hk hkK hlR hmW hyk hvc hyP
+  · exact n5 Xctx hs hcod hlen hmap hxok hk hkK hlR hmW hyk hyP
   · obtain ⟨k,rfl⟩:∃ j,k=j + 1:=⟨k - 1,by omega⟩
-    have hSe:=NK.sizeB hs.rep.card hmin hk hbi hl1.toZ0 hyk
-    have hk1:v.length=k + 1 - y->v.length=k + 1/\∀ u∈S,b8 v1 v2 u=false->b6 tm fm S u:=fun heq=>by
-     rcases hyk with rfl | ⟨rfl,hvk,_⟩
-     · exact ⟨by omega,hvc (by omega) rfl⟩
-     · omega
-    have hk2:v.length < k + 1 - y->k + 1 - y=k + 1:=fun heq=>by
-     rcases hyk with rfl | ⟨rfl,hvk,_⟩ <;> omega
-    obtain ⟨z',r,hf,hst,hmem⟩:=W6 Xctx hs hmin (by omega) rfl hmap hxok hSe hk1 hk2 hbi hl1.toZ0 hcod ha hb' hlb hyO
+    subst y
+    have hSe:=childBudget hmin hk hbi hl1.toZ0
+    obtain ⟨z',r,hf,hst,hmem⟩:=W6 Xctx hs hmin (by omega) rfl hmap hxok hSe id (fun _=>rfl) hbi hl1.toZ0 hcod ha hb' hlb hyO
     have hfr:R (op d a b)=0:=by
      by_contra hne
      refine hmW k0 (by omega) (hl1.toZ0.sol.mono le_rfl fun x hx=>?_)
@@ -4858,17 +4951,17 @@ theorem y4 {R:ℕ->ℕ} (hRle:∀ x,R x ≤ 15) (hRinj:∀ x y,R x≠0->R x=R y-
      · rw [e1,e2,hfr]
      · exact hcod w h'
     exact ih k (gkey (R a) (R b) d + 1) z' r S1 hf hst hcod' k0 (by omega) (by omega) hl1 (B5 hbi hmW)
-lemma A6 {K H3 ph3 k lb z:ℕ} {v:List W} {S:Finset ℕ} {k':ℕ} (htc:K6 mode dom tm fm g K H3 ph3 (bif mode then a6 fm else a6 tm) k lb z v=false) (hs:p4 mode dom mz P tm k z v S) (hk:k' ≤ k) (hmin:Min Z0 mz tm k' S):∃ xs y v1 v2,2 ≤ v.length/\xs.map X.w=v/\(∀ a∈xs,w7 tm fm S a)/\(y=0\/(y=1/\v.length=k/\NK Z0 mz tm k' S))/\(v.length=k->y=0->∀ u∈S,b8 v1 v2 u=false->b6 tm fm S u)/\o6 mode dom tm fm (bif mode then a6 fm else a6 tm) lb H3 (A0 mode dom tm fm g K (bif mode then a6 fm else a6 tm) K (k - 1)) g (k - y) v.length v1 v2 z v xs=false/\(Nat.beq ph3 1=true->t3 mode dom tm fm (bif mode then a6 fm else a6 tm) 0 (E1 mode dom tm fm g (bif mode then a6 fm else a6 tm) K (k - 1)) g (k - y) v.length v1 v2 z v xs=false):=by
- obtain ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hvc,hy⟩:=frontier_failure Xctx hs hmin hk htc
+lemma A6 {K H3 ph3 k lb z:ℕ} {v:List W} {S:Finset ℕ} {k':ℕ} (htc:K6 mode dom tm fm g K H3 ph3 (bif mode then a6 fm else a6 tm) k lb z v=false) (hs:p4 mode dom mz P tm k z v S) (hk:k' ≤ k) (hmin:Min Z0 mz tm k' S):∃ xs y v1 v2,2 ≤ v.length/\xs.map X.w=v/\(∀ a∈xs,w7 tm fm S a)/\(y=0)/\o6 mode dom tm fm (bif mode then a6 fm else a6 tm) lb H3 (A0 mode dom tm fm g K (bif mode then a6 fm else a6 tm) K (k - 1)) g (k - y) v.length v1 v2 z v xs=false/\(Nat.beq ph3 1=true->t3 mode dom tm fm (bif mode then a6 fm else a6 tm) 0 (E1 mode dom tm fm g (bif mode then a6 fm else a6 tm) K (k - 1)) g (k - y) v.length v1 v2 z v xs=false):=by
+ obtain ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hy⟩:=frontier_failure Xctx hs hmin hk htc
  obtain ⟨h1,h2⟩:=or_false' hy
  
- refine ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hvc,h1,fun hph=>?_⟩
+ refine ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,h1,fun hph=>?_⟩
  rw [bR,hph,Bool.cond_true] at h2;exact h2
-lemma A7 {K H2 ph2 H3 ph3 k lb z:ℕ} {v:List W} {S:Finset ℕ} {k':ℕ} (htc:K7 mode dom tm fm g K H2 ph2 H3 ph3 (bif mode then a6 fm else a6 tm) k lb z v=false) (hs:p4 mode dom mz P tm k z v S) (hk:k' ≤ k) (hmin:Min Z0 mz tm k' S):∃ xs y v1 v2,2 ≤ v.length/\xs.map X.w=v/\(∀ a∈xs,w7 tm fm S a)/\(y=0\/(y=1/\v.length=k/\NK Z0 mz tm k' S))/\(v.length=k->y=0->∀ u∈S,b8 v1 v2 u=false->b6 tm fm S u)/\o6 mode dom tm fm (bif mode then a6 fm else a6 tm) lb H2 (@Bool.rec (fun _=>ℕ->ℕ->List W->Bool) (K6 mode dom tm fm g K H3 ph3 (bif mode then a6 fm else a6 tm) (k - 1)) (A0 mode dom tm fm g K (bif mode then a6 fm else a6 tm) K (k - 1)) (Bool.and (Nat.beq H3 FF) (Nat.beq ph3 1))) g (k - y) v.length v1 v2 z v xs=false/\(Nat.beq ph2 1=true->t3 mode dom tm fm (bif mode then a6 fm else a6 tm) 0 (E1 mode dom tm fm g (bif mode then a6 fm else a6 tm) K (k - 1)) g (k - y) v.length v1 v2 z v xs=false):=by
- obtain ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hvc,hy⟩:=frontier_failure Xctx hs hmin hk htc
+lemma A7 {K H2 ph2 H3 ph3 k lb z:ℕ} {v:List W} {S:Finset ℕ} {k':ℕ} (htc:K7 mode dom tm fm g K H2 ph2 H3 ph3 (bif mode then a6 fm else a6 tm) k lb z v=false) (hs:p4 mode dom mz P tm k z v S) (hk:k' ≤ k) (hmin:Min Z0 mz tm k' S):∃ xs y v1 v2,2 ≤ v.length/\xs.map X.w=v/\(∀ a∈xs,w7 tm fm S a)/\(y=0)/\o6 mode dom tm fm (bif mode then a6 fm else a6 tm) lb H2 (@Bool.rec (fun _=>ℕ->ℕ->List W->Bool) (K6 mode dom tm fm g K H3 ph3 (bif mode then a6 fm else a6 tm) (k - 1)) (A0 mode dom tm fm g K (bif mode then a6 fm else a6 tm) K (k - 1)) (Bool.and (Nat.beq H3 FF) (Nat.beq ph3 1))) g (k - y) v.length v1 v2 z v xs=false/\(Nat.beq ph2 1=true->t3 mode dom tm fm (bif mode then a6 fm else a6 tm) 0 (E1 mode dom tm fm g (bif mode then a6 fm else a6 tm) K (k - 1)) g (k - y) v.length v1 v2 z v xs=false):=by
+ obtain ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hy⟩:=frontier_failure Xctx hs hmin hk htc
  obtain ⟨h1,h2⟩:=or_false' hy
  
- refine ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hvc,h1,fun hph=>?_⟩
+ refine ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,h1,fun hph=>?_⟩
  rw [bR,hph,Bool.cond_true] at h2;exact h2
 end SoundSearch
 lemma u5 (L:List ℕ) (m s k:ℕ):f9 L m s k=0\/(k ≤ f9 L m s k/\f9 L m s k < k + L.length):=by
@@ -5258,18 +5351,18 @@ lemma I8 {mode:Bool} {dom mz tm fm g:ℕ} {P:List ℕ} (Xctx:Ctx mode dom mz tm 
  have hl:Live Z0 mz tm k' S:=hlG.toZ0
  have hmin:Min Z0 mz tm k' S:=⟨hl,fun q hq hs'=>hmW q hq (hs'.mono le_rfl (z6 Set.subset_union_right))⟩
  have un:∀ p∈M,∃ xs y v1 v2,2 ≤ v.length/\xs.map X.w=v/\(∀ a∈xs,w7 tm fm S a) /\
-  (y=0\/(y=1/\v.length=K/\NK Z0 mz tm k' S)) /\
-  (v.length=K->y=0->∀ u∈S,b8 v1 v2 u=false->b6 tm fm S u) /\
+  (y=0) /\
+  
   o6 mode dom tm fm (bif mode then a6 fm else a6 tm) 0 p.h1 (K7 mode dom tm fm g K p.h2 p.ph2 p.h3 p.ph3 (bif mode then a6 fm else a6 tm) (K - 1)) g (K - y) v.length v1 v2 z v xs=false:=by
   intro p hp
   have hp':=h p hp
-  obtain ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hvc,hy⟩:=frontier_failure Xctx hs hmin hk hp'
-  exact ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hvc,hy⟩
+  obtain ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hy⟩:=frontier_failure Xctx hs hmin hk hp'
+  exact ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hy⟩
  by_cases hGe:G=∅
  · cases hlG.toR hGe with
    | stop =>
     have ⟨p0,hp0⟩:∃ p,p∈M:=by cases M with | nil=>exact absurd rfl hM_ne | cons p _=>exact ⟨p,by simp⟩
-    obtain ⟨_,_,_,_,hlen,_,_,_,_,_⟩:=un p0 hp0
+    obtain ⟨_,_,_,_,hlen,_,_,_,_⟩:=un p0 hp0
     have h1:({tm}:Finset ℕ).card=1:=by simp
     have:=hs.rep.card;omega
    | @bi k0 d a b U _ hal _ =>
@@ -5293,15 +5386,10 @@ lemma I8 {mode:Bool} {dom mz tm fm g:ℕ} {P:List ℕ} (Xctx:Ctx mode dom mz tm 
     ∃ z1 r1,K7 mode dom tm fm g (K + 1) p.h2 p.ph2 p.h3 p.ph3 (bif mode then a6 fm else a6 tm) K (gkey (R a1) (R b1) d1 + 1) z1 r1=false /\
      p4 mode dom mz P tm K z1 r1 S1/\∀ w∈r1,w.r=R w.tt:=by
     intro p hp hhb1
-    obtain ⟨xs,y,v1,v2,_,hmap,hxok,hyk,hvc,hnode⟩:=un p hp
-    have hSe:=NK.sizeB hs.rep.card hmin hk hbi1 hlG1.toZ0 hyk
-    have hk1:v.length=K + 1 - y->v.length=K + 1/\∀ u∈S,b8 v1 v2 u=false->b6 tm fm S u:=fun heq=>by
-     rcases hyk with rfl | ⟨rfl,hvk,_⟩
-     · exact ⟨by omega,hvc (by omega) rfl⟩
-     · omega
-    have hk2:v.length < K + 1 - y->K + 1 - y=K + 1:=fun heq=>by
-     rcases hyk with rfl | ⟨rfl,hvk,_⟩ <;> omega
-    obtain ⟨z1,r1,hf1,hst1,hmem1⟩:=D0 Xctx hs hmin (by omega) rfl hmap hxok hSe hk1 hk2 hbi1 hlG1.toZ0 hcod ha1 hb1 (Nat.zero_le _) hhb1 hnode
+    obtain ⟨xs,y,v1,v2,_,hmap,hxok,hyk,hnode⟩:=un p hp
+    subst y
+    have hSe:=childBudget hmin hk hbi1 hlG1.toZ0
+    obtain ⟨z1,r1,hf1,hst1,hmem1⟩:=D0 Xctx hs hmin (by omega) rfl hmap hxok hSe id (fun _=>rfl) hbi1 hlG1.toZ0 hcod ha1 hb1 (Nat.zero_le _) hhb1 hnode
     refine ⟨z1,r1,hf1,hst1,fun w hw=>?_⟩
     rcases hmem1 w hw with ⟨e1,e2⟩ | h'
     · rw [e1,e2,hfr1]
@@ -5309,8 +5397,8 @@ lemma I8 {mode:Bool} {dom mz tm fm g:ℕ} {P:List ℕ} (Xctx:Ctx mode dom mz tm 
    by_cases hG1e:G.erase (G.min' hG)=∅
    · obtain ⟨p,hpM,hhb1,hph2⟩:=hM_ph2 _ hk1_mem ⟨hG,hg1⟩
      obtain ⟨z1,r1,htc2,hst1,hcod1⟩:=step1 p hpM hhb1
-     obtain ⟨xs1,y1,v1',v2',hlen1,hmap1,hxok1,hyk1,hvc1,_,hnp1⟩:=A7 Xctx htc2 hst1 (by omega) hmin1
-     exact n5 Xctx hst1 hcod1 hlen1 hmap1 hxok1 (by omega) (by omega) (hlG1.toR hG1e) hmW1 hyk1 hvc1 (hnp1 hph2)
+     obtain ⟨xs1,y1,v1',v2',hlen1,hmap1,hxok1,hyk1,_,hnp1⟩:=A7 Xctx htc2 hst1 (by omega) hmin1
+     exact n5 Xctx hst1 hcod1 hlen1 hmap1 hxok1 (by omega) (by omega) (hlG1.toR hG1e) hmW1 hyk1 (hnp1 hph2)
    · have hG1:(G.erase (G.min' hG)).Nonempty:=Finset.nonempty_iff_ne_empty.2 hG1e
      obtain ⟨k1,d2,a2,b2,S2,rfl,ha2,hb2,hg2,hbi2,hlG2⟩:=y6 hRle15 hRinj hlG1 hmW1 hG1
      have hg1_lt_g2:gkey (R a1) (R b1) d1 < gkey (R a2) (R b2) d2:=by
@@ -5344,15 +5432,10 @@ lemma I8 {mode:Bool} {dom mz tm fm g:ℕ} {P:List ℕ} (Xctx:Ctx mode dom mz tm 
        p4 mode dom mz P tm K' z2 r2 S2/\∀ w∈r2,w.r=R w.tt:=by
       intro p hpM hhb1 hhb2
       obtain ⟨z1,r1,htc2,hst1,hcod1⟩:=step1 p hpM hhb1
-      obtain ⟨xs1,y1,v1',v2',_,hmap1,hxok1,hyk1,hvc1,hnode2,_⟩:=A7 Xctx htc2 hst1 (by omega) hmin1
-      have hSe2:=NK.sizeB hst1.rep.card hmin1 (by omega) hbi2 hlG2.toZ0 hyk1
-      have hk1':r1.length=K' + 1 - y1->r1.length=K' + 1/\∀ u∈S1,b8 v1' v2' u=false->b6 tm fm S1 u:=fun heq=>by
-       rcases hyk1 with rfl | ⟨rfl,hvk,_⟩
-       · exact ⟨by omega,hvc1 (by omega) rfl⟩
-       · omega
-      have hk2':r1.length < K' + 1 - y1->K' + 1 - y1=K' + 1:=fun heq=>by
-       rcases hyk1 with rfl | ⟨rfl,hvk,_⟩ <;> omega
-      obtain ⟨z2,r2,hf2,hst2,hmem2⟩:=D0 Xctx hst1 hmin1 (by omega) rfl hmap1 hxok1 hSe2 hk1' hk2' hbi2 hlG2.toZ0 hcod1 ha2 hb2 (by omega) hhb2 hnode2
+      obtain ⟨xs1,y1,v1',v2',_,hmap1,hxok1,hyk1,hnode2,_⟩:=A7 Xctx htc2 hst1 (by omega) hmin1
+      subst y1
+      have hSe2:=childBudget (k:=K'+1) hmin1 (by omega) hbi2 hlG2.toZ0
+      obtain ⟨z2,r2,hf2,hst2,hmem2⟩:=D0 Xctx hst1 hmin1 (by omega) rfl hmap1 hxok1 hSe2 id (fun _=>rfl) hbi2 hlG2.toZ0 hcod1 ha2 hb2 (by omega) hhb2 hnode2
       refine ⟨z2,r2,hf2,hst2,fun w hw=>?_⟩
       rcases hmem2 w hw with ⟨e1,e2⟩ | h'
       · rw [e1,e2,hfr2]
@@ -5367,8 +5450,8 @@ lemma I8 {mode:Bool} {dom mz tm fm g:ℕ} {P:List ℕ} (Xctx:Ctx mode dom mz tm 
         exact y4 Xctx hRle15 hRinj (K' + 2) K' (gkey (R a2) (R b2) d2 + 1) z2 r2 S2 hf2 hst2 hcod2 k1 (by omega) (by omega) (hlG2.toLiveL hlb2) hmW2
        | false =>
         rw [hfast] at hf2
-        obtain ⟨xs2,y2,v1'',v2'',hlen2,hmap2,hxok2,hyk2,hvc2,_,hnp2⟩:=A6 Xctx hf2 hst2 (by omega) hmin2
-        exact n5 Xctx hst2 hcod2 hlen2 hmap2 hxok2 (by omega) (by omega) (hlG2.toR hG2e) hmW2 hyk2 hvc2 (hnp2 hph3)
+        obtain ⟨xs2,y2,v1'',v2'',hlen2,hmap2,hxok2,hyk2,_,hnp2⟩:=A6 Xctx hf2 hst2 (by omega) hmin2
+        exact n5 Xctx hst2 hcod2 hlen2 hmap2 hxok2 (by omega) (by omega) (hlG2.toR hG2e) hmW2 hyk2 (hnp2 hph3)
      · have hG2:G2.Nonempty:=Finset.nonempty_iff_ne_empty.2 hG2e
        obtain ⟨k2,d3,a3,b3,S3,rfl,ha3,hb3,hg3,hbi3,hlG3⟩:=y6 hRle15 hRinj hlG2 hmW2 hG2
        have hg2_lt_g3:gkey (R a2) (R b2) d2 < gkey (R a3) (R b3) d3:=by
@@ -5391,16 +5474,11 @@ lemma I8 {mode:Bool} {dom mz tm fm g:ℕ} {P:List ℕ} (Xctx:Ctx mode dom mz tm 
          rcases hp3 with ⟨e1,e2⟩ | h3
          · rw [e1,e2] at hfast;simp at hfast
          · exact h3
-        obtain ⟨xs2,y2,v1'',v2'',_,hmap2,hxok2,hyk2,hvc2,hnode3,_⟩:=A6 Xctx hf2 hst2 (by omega) hmin2
+        obtain ⟨xs2,y2,v1'',v2'',_,hmap2,hxok2,hyk2,hnode3,_⟩:=A6 Xctx hf2 hst2 (by omega) hmin2
         obtain ⟨K'',rfl⟩:∃ j,K'=j + 1:=⟨K' - 1,by omega⟩
-        have hSe3:=NK.sizeB hst2.rep.card hmin2 (by omega) hbi3 hlG3.toZ0 hyk2
-        have hk1'':r2.length=K'' + 1 - y2->r2.length=K'' + 1/\∀ u∈S2,b8 v1'' v2'' u=false->b6 tm fm S2 u:=fun heq=>by
-         rcases hyk2 with rfl | ⟨rfl,hvk,_⟩
-         · exact ⟨by omega,hvc2 (by omega) rfl⟩
-         · omega
-        have hk2'':r2.length < K'' + 1 - y2->K'' + 1 - y2=K'' + 1:=fun heq=>by
-         rcases hyk2 with rfl | ⟨rfl,hvk,_⟩ <;> omega
-        obtain ⟨z3,r3,hf3,hst3,hmem3⟩:=D0 Xctx hst2 hmin2 (by omega) rfl hmap2 hxok2 hSe3 hk1'' hk2'' hbi3 hlG3.toZ0 hcod2 ha3 hb3 (by omega) hhb3 hnode3
+        subst y2
+        have hSe3:=childBudget (k:=K''+1) hmin2 (by omega) hbi3 hlG3.toZ0
+        obtain ⟨z3,r3,hf3,hst3,hmem3⟩:=D0 Xctx hst2 hmin2 (by omega) rfl hmap2 hxok2 hSe3 id (fun _=>rfl) hbi3 hlG3.toZ0 hcod2 ha3 hb3 (by omega) hhb3 hnode3
         have hfr3:R (op d3 a3 b3)=0:=by
          by_contra hne
          refine hmW2 k2 (by omega) (hlG3.toZ0.sol.mono le_rfl fun x hx=>?_)
@@ -8082,44 +8160,6 @@ def grow (g forbidden : Graph) : Nat → Nat → Nat → Nat → List Nat
 def passingFast (g z : Graph) (cap : Nat) : List Nat :=
   (grow g (conflictMasks g z) g.length 0 cap 0).filter (fun u => pays g z u cap)
 
-def consume (bits : List Bool) (p chosen : Nat) : Nat :=
-  match bits with
-  | [] => chosen
-  | use :: rest => consume rest (p+1) (if use then chosen ||| (1 <<< p) else chosen)
-
-def validSteps (g bad : Graph) (bits : List Bool) (p chosen : Nat) : Prop :=
-  match bits with
-  | [] => True
-  | use :: rest =>
-    if use then
-      canAdd g bad p chosen = true ∧ validSteps g bad rest (p+1) (chosen ||| (1 <<< p))
-    else validSteps g bad rest (p+1) chosen
-
-theorem grow_complete (g bad : Graph) (bits : List Bool) (p chosen skip : Nat)
-    (budget : bits.count false ≤ skip)
-    (follows : validSteps g bad bits p chosen) :
-    consume bits p chosen ∈ grow g bad bits.length p skip chosen := by
-  induction bits generalizing p chosen skip with
-  | nil => simp [consume, grow]
-  | cons x xs ih =>
-    cases x
-    · have positive : skip ≠ 0 := by simp at budget; omega
-      simp only [List.count_cons_self, List.length_cons] at budget ⊢
-      simp only [consume, grow, Bool.false_eq_true, ↓reduceIte, if_neg positive]
-      apply List.mem_append_right
-      apply ih
-      · omega
-      · simpa [validSteps] using follows
-    · have h : canAdd g bad p chosen = true ∧
-          validSteps g bad xs (p+1) (chosen ||| (1 <<< p)) := by
-        simpa [validSteps] using follows
-      simp only [List.count_cons, Bool.false_eq_true, beq_false, List.length_cons] at budget ⊢
-      simp only [consume, grow, ↓reduceIte, if_pos h.1]
-      apply List.mem_append_left
-      apply ih
-      · simpa using budget
-      · exact h.2
-
 end Group4.Finite
 
 namespace Group4.Finite
@@ -8169,10 +8209,6 @@ theorem canAdd_of_relation (g forbidden : Graph) (p : Nat) (selected : List Nat)
       exact h ⟨q,hq,yes⟩
     simp [zero]
 
-def selectedIndices : Nat → List Bool → List Nat
-  | _, [] => []
-  | p, b::bs => if b then p :: selectedIndices (p+1) bs else selectedIndices (p+1) bs
-
 theorem maskOf_append (a b : List Nat) : maskOf (a++b) = maskOf a ||| maskOf b := by
   apply Nat.eq_of_testBit_eq
   intro i
@@ -8181,80 +8217,6 @@ theorem maskOf_append (a b : List Nat) : maskOf (a++b) = maskOf a ||| maskOf b :
 
 theorem maskOf_singleton (p : Nat) : maskOf [p] = 1 <<< p := by
   simp [maskOf]
-
-theorem mask_append_single (l : List Nat) (p : Nat) : maskOf (l++[p]) = maskOf l ||| (1 <<< p) := by
-  rw [maskOf_append,maskOf_singleton]
-
-theorem consume_selected (bits : List Bool) (p : Nat) (prior : List Nat) :
-    consume bits p (maskOf prior) = maskOf (prior ++ selectedIndices p bits) := by
-  induction bits generalizing p prior with
-  | nil => simp [consume,selectedIndices]
-  | cons b tail ih =>
-    cases b
-    · simp [consume,selectedIndices,ih]
-    · simp only [consume,selectedIndices,ite_true,← mask_append_single,ih]
-      rw [List.append_assoc]
-      rfl
-
-theorem valid_selected_steps (g bad : Graph) (bits : List Bool) (p : Nat) (prior : List Nat)
-    (R : Nat → Prop) (prev : ∀ q ∈ prior, q < p ∧ R q)
-    (future : ∀ q ∈ selectedIndices p bits, R q)
-    (can : ∀ r, R r → ∀ known : List Nat, (∀ q ∈ known, q < r ∧ R q) →
-      canAdd g bad r (maskOf known) = true) :
-    validSteps g bad bits p (maskOf prior) := by
-  induction bits generalizing p prior with
-  | nil => trivial
-  | cons b tail ih =>
-    cases b
-    · change validSteps g bad tail (p+1) (maskOf prior)
-      apply ih
-      · intro q hq
-        obtain ⟨hq',hRq⟩ := prev q hq
-        exact ⟨by omega,hRq⟩
-      · exact future
-    · change canAdd g bad p (maskOf prior) = true ∧
-        validSteps g bad tail (p+1) (maskOf prior ||| (1 <<< p))
-      have hp : R p := future p (by simp [selectedIndices])
-      refine ⟨can p hp prior prev,?_⟩
-      rw [← mask_append_single]
-      apply ih
-      · intro q hq
-        rcases List.mem_append.mp hq with h | h
-        · obtain ⟨h0,hR⟩ := prev q h
-          exact ⟨by omega,hR⟩
-        · obtain rfl := List.mem_singleton.mp h
-          exact ⟨Nat.lt_succ_self _,hp⟩
-      · exact fun q hq => future q (by simp [selectedIndices,hq])
-
-theorem grow_of_selected (g bad : Graph) (bits : List Bool) (cap : Nat)
-    (R : Nat → Prop) (budget : bits.count false ≤ cap)
-    (future : ∀ q ∈ selectedIndices 0 bits, R q)
-    (can : ∀ p, R p → ∀ prior : List Nat, (∀ q ∈ prior, q < p ∧ R q) →
-      canAdd g bad p (maskOf prior) = true) :
-    maskOf (selectedIndices 0 bits) ∈ grow g bad bits.length 0 cap 0 := by
-  have steps := valid_selected_steps g bad bits 0 [] R (by simp) future can
-  have yes := grow_complete g bad bits 0 (maskOf []) cap budget steps
-  rw [consume_selected] at yes
-  simpa [maskOf] using yes
-
-theorem selectedIndices_filter (p count : Nat) (f : Nat → Bool) :
-    selectedIndices p ((List.range' p count).map f) = (List.range' p count).filter f := by
-  induction count generalizing p with
-  | zero => rfl
-  | succ k ih =>
-    rw [List.range', List.map_cons, List.filter_cons]
-    by_cases h : f p = true <;> simp [selectedIndices,h,ih]
-
-theorem branch_count_false (n u : Nat) :
-    ((List.range n).map u.testBit).count false = countBits n (full n ^^^ u) := by
-  simp only [List.count_eq_countP,List.countP_map,countBits]
-  apply List.countP_congr
-  intro j hj
-  have lt := List.mem_range.mp hj
-  have fullBit : (full n).testBit j = true := by simp [full,Nat.shiftLeft_eq,lt]
-  rw [Nat.testBit_xor,fullBit,Bool.true_xor]
-  change (u.testBit j == false) = true ↔ (!u.testBit j) = true
-  cases u.testBit j <;> decide
 
 theorem maskOf_members {n u : Nat} (outside : ∀ i, n ≤ i → u.testBit i = false) :
     maskOf (members n u) = u := by
@@ -8278,23 +8240,38 @@ theorem passingFast_of_cap {g z : Graph} {u cap : Nat}
         canAdd g (conflictMasks g z) p (maskOf known) = true)
     (payment : pays g z u cap = true) :
     u ∈ passingFast g z cap := by
-  let n := g.length
-  let bs := (List.range n).map u.testBit
-  have hselected : selectedIndices 0 bs = members n u := by
-    simp only [bs,members,List.range_eq_range']
-    exact selectedIndices_filter 0 n u.testBit
-  have hfuel : bs.count false ≤ cap := by
-    exact (branch_count_false n u).trans_le budget
-  have selection : ∀ q ∈ selectedIndices 0 bs, q<n ∧ u.testBit q = true := by
-    intro q hq
-    rw [hselected] at hq
-    exact members_mem.mp hq
-  have h := grow_of_selected g (conflictMasks g z) bs cap
-    (fun q => q<n ∧ u.testBit q = true) hfuel selection
-    (fun p hp known prev => can p hp.1 hp.2 known prev)
-  have length : bs.length = g.length := by simp [bs,n]
-  rw [hselected,maskOf_members outside,length] at h
-  exact List.mem_filter.mpr ⟨h,payment⟩
+  let missing := full g.length ^^^ u
+  have step (r p skip : Nat) (size : p+r = g.length)
+      (bound : countBits g.length missing ≤ countBits p missing + skip) :
+      u ∈ grow g (conflictMasks g z) r p skip (maskOf (members p u)) := by
+    induction r generalizing p skip with
+    | zero => simp_all [grow,maskOf_members outside]
+    | succ r ih =>
+      have hp : p < g.length := by omega
+      have bit : missing.testBit p = !(u.testBit p) := by
+        simp [missing,full,Nat.testBit_xor,Nat.shiftLeft_eq,hp]
+      have next := ih (p+1) 
+      rw [grow]
+      by_cases on : u.testBit p = true
+      · have ok := can p hp on _ (fun q h => by
+          obtain ⟨lt,yes⟩ := members_mem.mp h
+          exact ⟨lt,lt.trans hp,yes⟩)
+        rw [if_pos ok]
+        apply List.mem_append_left
+        have branch := next skip (by omega) (by simpa [countBits,List.range_succ,bit,on] using bound)
+        simpa [members,List.range_succ,on,maskOf_append,maskOf_singleton] using branch
+      · have off := Bool.eq_false_iff.mpr on
+        have debt : countBits (p+1) missing = countBits p missing + 1 := by
+          simp [countBits,List.range_succ,bit,off]
+        have le : countBits (p+1) missing ≤ countBits g.length missing := by
+          apply List.Sublist.countP_le
+          exact List.range_sublist.mpr hp
+        have hs : skip ≠ 0 := by omega
+        rw [if_neg hs]
+        apply List.mem_append_right
+        have branch := next (skip-1) (by omega) (by omega)
+        simpa [members,List.range_succ,off] using branch
+  exact List.mem_filter.mpr ⟨by simpa [members,maskOf] using step g.length 0 cap (by simp) (by simpa [countBits] using budget),payment⟩
 
 end Group4.Finite
 
