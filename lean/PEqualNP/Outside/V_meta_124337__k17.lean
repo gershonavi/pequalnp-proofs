@@ -1750,55 +1750,46 @@ def o6 (mode:Bool) (dom tm fm:ℕ) (bits:List ℕ) (lb H:ℕ) (f:ℕ->ℕ->List 
   (selectBool (y0 (C9 lb H (fun nl=>f1 (h nl))) xs) (y0 (C9 lb H (fun nl=>f2 (h nl))) xs) (ble (Nat.succ n) e)) (ble n e))
  (fun nl=>Y0 mode dom tm fm bits (f nl) g e n v1 v2 z v xs)
 def E2 (v:List W):ℕ:=@List.rec _ (fun _=>ℕ) 0 (fun _ _ ih=>Nat.succ ih) v
+class LiveCut where
+ blocked : ℕ→ℕ→ℕ→List W→Bool
+ sound : ∀ {m tm fm k v},fm=m^^^tm → blocked tm fm k v=true → ¬ Sol Z0 m tm k {x | ∃ w∈v,w.tt=x}
+instance (priority := low) : LiveCut where
+ blocked := fun _ _ _ _=>false
+ sound := by intros; contradiction
+variable [guard : LiveCut]
+def withFrontier (mode:Bool) (dom:ℕ) (bits:List ℕ) (k:ℕ) (v:List W)
+    (next:ℕ->ℕ->ℕ->ℕ->ℕ->List X->Bool):Bool :=
+ st (E2 v) fun n => selectBool
+  (i7 mode dom bits v fun xs =>
+   v0 mode dom bits (k+1) n xs fun y v1 v2 =>
+    st (k-1) fun k1 => st (k-y) fun e => next k1 e n v1 v2 xs)
+  true (ble n 1)
 def E1 (mode:Bool) (dom tm fm g:ℕ) (bits:List ℕ) (fuel:ℕ):ℕ->ℕ->ℕ->List W->Bool :=
  Nat.rec (motive:=fun _=>ℕ->ℕ->ℕ->List W->Bool) (fun _ _ _ _=>true)
   (fun _ ih k ls0 z v =>
-   st (E2 v) fun n =>
-    selectBool
-     (i7 mode dom bits v fun xs =>
-      v0 mode dom bits (Nat.succ k) n xs fun y v1 v2 =>
-       st (Nat.sub k 1) fun k1 =>
-       st (Nat.sub k y) fun e =>
-        t3 mode dom tm fm bits ls0 (ih k1) g e n v1 v2 z v xs)
-     true (ble n 1))
+   if guard.blocked tm fm k v then false else withFrontier mode dom bits k v (fun k1 e n v1 v2 xs =>
+   t3 mode dom tm fm bits ls0 (ih k1) g e n v1 v2 z v xs))
   fuel
 def A0 (mode:Bool) (dom tm fm g K:ℕ) (bits:List ℕ) (fuel:ℕ):ℕ->ℕ->ℕ->List W->Bool :=
  Nat.rec (motive:=fun _=>ℕ->ℕ->ℕ->List W->Bool) (fun _ _ _ _=>true)
   (fun _ ih k lb z v =>
-   st (E2 v) fun n =>
-    selectBool
-     (i7 mode dom bits v fun xs =>
-      v0 mode dom bits (Nat.succ k) n xs fun y v1 v2 =>
-       st (Nat.sub k 1) fun k1 =>
-       st (Nat.sub k y) fun e =>
-        selectBool
+   if guard.blocked tm fm k v then false else withFrontier mode dom bits k v (fun k1 e n v1 v2 xs =>
+   selectBool
          (t3 mode dom tm fm bits 0 (E1 mode dom tm fm g bits K k1) g e n v1 v2 z v xs)
          true
-         (M1 mode dom tm fm bits lb (ih k1) g e n v1 v2 z v xs))
-     true (ble n 1))
+         (M1 mode dom tm fm bits lb (ih k1) g e n v1 v2 z v xs)))
   fuel
 def K6 (mode:Bool) (dom tm fm g K H3 ph3:ℕ) (bits:List ℕ) (k lb z:ℕ) (v:List W):Bool :=
- st (E2 v) fun n =>
-  selectBool
-   (i7 mode dom bits v fun xs =>
-    v0 mode dom bits (Nat.succ k) n xs fun y v1 v2 =>
-     st (Nat.sub k 1) fun k1 =>
-     st (Nat.sub k y) fun e =>
-      selectBool
+ withFrontier mode dom bits k v (fun k1 e n v1 v2 xs =>
+   selectBool
        (selectBool false
         (t3 mode dom tm fm bits 0 (E1 mode dom tm fm g bits K k1) g e n v1 v2 z v xs)
         (Nat.beq ph3 1))
        true
        (o6 mode dom tm fm bits lb H3 (A0 mode dom tm fm g K bits K k1) g e n v1 v2 z v xs))
-   true (ble n 1)
 def K7 (mode:Bool) (dom tm fm g K H2 ph2 H3 ph3:ℕ) (bits:List ℕ) (k lb z:ℕ) (v:List W):Bool :=
- st (E2 v) fun n =>
-  selectBool
-   (i7 mode dom bits v fun xs =>
-    v0 mode dom bits (Nat.succ k) n xs fun y v1 v2 =>
-     st (Nat.sub k 1) fun k1 =>
-     st (Nat.sub k y) fun e =>
-      selectBool
+ withFrontier mode dom bits k v (fun k1 e n v1 v2 xs =>
+   selectBool
        (selectBool false
         (t3 mode dom tm fm bits 0 (E1 mode dom tm fm g bits K k1) g e n v1 v2 z v xs)
         (Nat.beq ph2 1))
@@ -1809,16 +1800,9 @@ def K7 (mode:Bool) (dom tm fm g K H2 ph2 H3 ph3:ℕ) (bits:List ℕ) (k lb z:ℕ
          (A0 mode dom tm fm g K bits K k1)
          (Bool.and (Nat.beq H3 FF) (Nat.beq ph3 1)))
         g e n v1 v2 z v xs))
-   true (ble n 1)
 def Y4 (mode:Bool) (dom tm fm g K H1 H2 ph2 H3 ph3:ℕ) (bits:List ℕ) (z:ℕ) (v:List W):Bool :=
- st (E2 v) fun n =>
-  selectBool
-   (i7 mode dom bits v fun xs =>
-    v0 mode dom bits (Nat.succ K) n xs fun y v1 v2 =>
-     st (Nat.sub K 1) fun k1 =>
-     st (Nat.sub K y) fun e =>
-      o6 mode dom tm fm bits 0 H1 (K7 mode dom tm fm g K H2 ph2 H3 ph3 bits k1) g e n v1 v2 z v xs)
-   true (ble n 1)
+ withFrontier mode dom bits K v (fun k1 e n v1 v2 xs =>
+   o6 mode dom tm fm bits 0 H1 (K7 mode dom tm fm g K H2 ph2 H3 ph3 bits k1) g e n v1 v2 z v xs)
 def pL (L:List ℕ):ℕ :=
  @List.rec _ (fun _=>ℕ) 0 (fun d _ ih=>add (Nat.shiftLeft ih 4) d) L
 def I5 (b:Bool):ℕ:=selectNat 0 1 b
@@ -1890,6 +1874,7 @@ def chk (Q:List (ℕ×ℕ)) (mz K H1 H2 ph2 H3 ph3:ℕ):Bool :=
    true (Nat.beq tm mz))
   true (Nat.beq tm 0)
 end FastEval
+variable [guard : LiveCut]
 def allKeys:List ℕ :=
  ((List.range MAXR).flatMap fun i =>
   (List.range MAXR).flatMap fun j =>
@@ -4768,51 +4753,58 @@ lemma D0 {R:ℕ->ℕ} {lb H:ℕ} {f:ℕ->ℕ->List W->Bool} {e n v1 v2 z k k':�
    obtain ⟨z',r,hf,hst,hmem⟩:=f5 Xctx hs hm hk hn hmap hxok hSe hk1 hk2 hbi.symm hl hc ha (hxok cx hcxm) (hxok ax haxm) (B1 h d' mode dom hlb2 hhb2)
    rw [n8,hcod ax.w ha,hcod cx.w hc] at hf
    exact ⟨z',r,hf,hst,fun w hw=>(hmem w hw).imp (fun e'=>⟨by rw [e'];exact o0 d' cx.w.tt ax.w.tt,by rw [e'];rfl⟩) id⟩
+lemma frontier_failure {k k' z:ℕ} {v:List W} {S:Finset ℕ}
+    {next:ℕ->ℕ->ℕ->ℕ->ℕ->List X->Bool}
+    (hs:p4 mode dom mz P tm k z v S) (hm:Min Z0 mz tm k' S) (hk:k' ≤ k)
+    (h:withFrontier mode dom (bif mode then a6 fm else a6 tm) k v next=false):
+    ∃ xs y v1 v2,2 ≤ v.length /\ xs.map X.w=v /\ (∀ a∈xs,w7 tm fm S a) /\
+    (y=0 ∨ (y=1 /\ v.length=k /\ NK Z0 mz tm k' S)) /\
+    (v.length=k -> y=0 -> ∀ u∈S,b8 v1 v2 u=false -> b6 tm fm S u) /\
+    next (k-1) (k-y) v.length v1 v2 xs=false := by
+ unfold withFrontier at h
+ rw [d9,B4,bR] at h
+ cases h0:ble v.length 1 with
+ | true => rw [h0] at h;simp at h
+ | false =>
+  rw [h0,Bool.cond_false] at h
+  have hlen:2 ≤ v.length:=by by_contra hc;rw [ble_eq_true_of_le (by omega)] at h0;simp at h0
+  have hcov:∀ t f,TF tm fm t f->∃ w∈S,l9 w t f:=fun t f htf =>
+   hm.1.cov htf.1 (b7 Xctx.htm (Xctx.hfm▸htf.2))
+  have haux:∀ w∈v,w.aux=c6 mode (bif mode then tm else fm) w.tt:=fun w hw=>Xctx.hdom▸hs.aux w hw
+  rw [Xctx.hdom] at h
+  obtain ⟨xs,hxs,hmap,hxok⟩:=j0 Xctx.hmz Xctx.htm Xctx.hfm mode Xctx.hmode hs.rep haux hcov _
+  rw [hxs] at h
+  obtain ⟨y,v1,v2,hFy,hyk,hvc⟩:=o1 Xctx.hmode Xctx.htm Xctx.hfm Xctx.hT0 Xctx.hT1 hs.rep hs.sub haux hmap hxok hm hk
+  have hy:=(hFy _).symm.trans h
+  simp only [d9] at hy
+  exact ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hvc,hy⟩
 theorem O8:∀ (fuel:ℕ) (R:ℕ->ℕ) (k ls0 z:ℕ) (v:List W) (S:Finset ℕ),E1 mode dom tm fm g (bif mode then a6 fm else a6 tm) fuel k ls0 z v=false->p4 mode dom mz P tm k z v S->Cod R v->∀ k' ≤ k,Canon mz tm R ls0 k' S->(∀ q < k',¬ Sol Z0 mz tm q (C mz S))->False:=by
  intro fuel
  induction fuel with
  | zero=>intro R k ls0 z v S h;simp [E1] at h
  | succ fuel ih =>
   intro R k ls0 z v S h hs hcod k' hk hc hmin
-  change st (E2 v) (fun n=>selectBool
-   (i7 mode dom (bif mode then a6 fm else a6 tm) v fun xs =>
-    v0 mode dom (bif mode then a6 fm else a6 tm) (Nat.succ k) n xs fun y v1 v2 =>
-     st (Nat.sub k 1) fun k1=>st (Nat.sub k y) fun e =>
-      t3 mode dom tm fm (bif mode then a6 fm else a6 tm) ls0 (E1 mode dom tm fm g (bif mode then a6 fm else a6 tm) fuel k1) g e n v1 v2 z v xs)
-   true (ble n 1))=false at h
-  rw [d9,B4,bR] at h
-  cases h0:ble v.length 1 with
-  | true=>rw [h0] at h;simp at h
-  | false =>
-   rw [h0,Bool.cond_false] at h
-   have hlen:2 ≤ v.length:=by by_contra hc';rw [ble_eq_true_of_le (by omega)] at h0;simp at h0
-   have hcov:∀ t f,TF tm fm t f->∃ w∈S,l9 w t f:=fun t f htf =>
-    hc.live.cov htf.1 (b7 Xctx.htm (Xctx.hfm▸htf.2))
-   have haux':∀ w∈v,w.aux=c6 mode (bif mode then tm else fm) w.tt:=fun w hw =>
-    Xctx.hdom▸hs.aux w hw
-   rw [Xctx.hdom] at h
-   obtain ⟨xs,hxs,hmap,hxok⟩:=j0 Xctx.hmz Xctx.htm Xctx.hfm mode Xctx.hmode hs.rep haux' hcov _
-   rw [hxs] at h
-   obtain ⟨y,v1,v2,hFy,hyk,hvc⟩:=o1 Xctx.hmode Xctx.htm Xctx.hfm Xctx.hT0 Xctx.hT1 hs.rep hs.sub haux' hmap hxok ⟨hc.live,hmin⟩ hk
-   have hy:=(hFy _).symm.trans h
-   simp only [d9] at hy
-   cases hc with
-   | stop hcard1 _ =>
-    have:=hs.rep.card;omega
-   | @bi ls0' k0 d a b S S1 hbi hpor hc1 =>
-    obtain ⟨k,rfl⟩:∃ j,k=j + 1:=⟨k - 1,by omega⟩
-    have hbi0:Bi Z0 d a b S S1:=hbi.rel fun _ _ _ _=>E5 _ _ _
-    have hSe:=NK.sizeB hs.rep.card ⟨hbi0.live hc1.live,hmin⟩ hk hbi0 hc1.live hyk
-    have hk1:v.length=k + 1 - y->v.length=k + 1/\∀ u∈S,b8 v1 v2 u=false->b6 tm fm S u:=fun heq=>by
-     rcases hyk with rfl | ⟨rfl,hvk,_⟩
-     · exact ⟨by omega,hvc (by omega) rfl⟩
-     · omega
-    have hk2:v.length < k + 1 - y->k + 1 - y=k + 1:=fun heq=>by
-     rcases hyk with rfl | ⟨rfl,hvk,_⟩ <;> omega
-    rw [← Xctx.hdom] at hy
-    obtain ⟨z',r,hf,hst,hmem⟩:=M0 Xctx hs ⟨hbi0.live hc1.live,hmin⟩ (by omega) rfl hmap hxok hSe hk1 hk2 hbi hc1.live hcod hpor hy
-    have hcod':Cod R r:=fun w hw=>(hmem w hw).elim (fun e=>inl e.2) (hcod w)
-    exact ih R k (op d a b) z' r S1 hf hst hcod' k0 (by omega) hc1 (hbi0.min hc1.live hmin).2
+  by_cases hb : guard.blocked tm fm k v = true
+  · exact guard.sound Xctx.hfm hb ((hc.live.sol).mono hk (fun _ hx=>hs.rep.mem.mp hx))
+  have hn:=Bool.eq_false_iff.mpr hb
+  simp only [E1,hn,Bool.false_eq_true,ite_false] at h
+  obtain ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hvc,hy⟩:=frontier_failure Xctx hs ⟨hc.live,hmin⟩ hk h
+  cases hc with
+  | stop hcard1 _ =>
+   have:=hs.rep.card;omega
+  | @bi ls0' k0 d a b S S1 hbi hpor hc1 =>
+   obtain ⟨k,rfl⟩:∃ j,k=j + 1:=⟨k - 1,by omega⟩
+   have hbi0:Bi Z0 d a b S S1:=hbi.rel fun _ _ _ _=>E5 _ _ _
+   have hSe:=NK.sizeB hs.rep.card ⟨hbi0.live hc1.live,hmin⟩ hk hbi0 hc1.live hyk
+   have hk1:v.length=k + 1 - y->v.length=k + 1/\∀ u∈S,b8 v1 v2 u=false->b6 tm fm S u:=fun heq=>by
+    rcases hyk with rfl | ⟨rfl,hvk,_⟩
+    · exact ⟨by omega,hvc (by omega) rfl⟩
+    · omega
+   have hk2:v.length < k + 1 - y->k + 1 - y=k + 1:=fun heq=>by
+    rcases hyk with rfl | ⟨rfl,hvk,_⟩ <;> omega
+   obtain ⟨z',r,hf,hst,hmem⟩:=M0 Xctx hs ⟨hbi0.live hc1.live,hmin⟩ (by omega) rfl hmap hxok hSe hk1 hk2 hbi hc1.live hcod hpor hy
+   have hcod':Cod R r:=fun w hw=>(hmem w hw).elim (fun e=>inl e.2) (hcod w)
+   exact ih R k (op d a b) z' r S1 hf hst hcod' k0 (by omega) hc1 (hbi0.min hc1.live hmin).2
 lemma n5 {R:ℕ->ℕ} {K k z y v1 v2:ℕ} {v:List W} {xs:List X} {S:Finset ℕ} (hs:p4 mode dom mz P tm k z v S) (hcod:∀ w∈v,w.r=R w.tt) (hlen:2 ≤ v.length) (hmap:xs.map X.w=v) (hxok:∀ a∈xs,w7 tm fm S a) {k':ℕ} (hk:k' ≤ k) (hkK:k' ≤ K) (hlR:Live R mz tm k' S) (hmW:∀ q < k',¬ Sol Z0 mz tm q (C mz ({x | R x≠0} ∪ (S:Set ℕ)))) (hy:y=0\/(y=1/\v.length=k/\NK Z0 mz tm k' S)) (hvc:v.length=k->y=0->∀ u∈S,b8 v1 v2 u=false->b6 tm fm S u) (hnp:t3 mode dom tm fm (bif mode then a6 fm else a6 tm) 0 (E1 mode dom tm fm g (bif mode then a6 fm else a6 tm) K (k - 1)) g (k - y) v.length v1 v2 z v xs=false):False:=by
  have hmin2:∀ q < k',¬ Sol Z0 mz tm q (C mz S):=fun q hq hs'=>hmW q hq (hs'.mono le_rfl (z6 Set.subset_union_right))
  have hcanon:=J6 k' R 0 S ⟨hlR,hmin2⟩ (zb0 R mz tm k' S)
@@ -4838,124 +4830,46 @@ theorem y4 {R:ℕ->ℕ} (hRle:∀ x,R x ≤ 15) (hRinj:∀ x y,R x≠0->R x=R y-
  | zero=>intro k lb z v S h;simp [A0] at h
  | succ fuel ih =>
   intro k lb z v S h hs hcod k' hk hkK hl hmW
-  change st (E2 v) (fun n=>selectBool
-   (i7 mode dom (bif mode then a6 fm else a6 tm) v fun xs =>
-    v0 mode dom (bif mode then a6 fm else a6 tm) (Nat.succ k) n xs fun y v1 v2 =>
-     st (Nat.sub k 1) fun k1=>st (Nat.sub k y) fun e =>
-      selectBool
-       (t3 mode dom tm fm (bif mode then a6 fm else a6 tm) 0 (E1 mode dom tm fm g (bif mode then a6 fm else a6 tm) K k1) g e n v1 v2 z v xs)
-       true
-       (M1 mode dom tm fm (bif mode then a6 fm else a6 tm) lb (A0 mode dom tm fm g K (bif mode then a6 fm else a6 tm) fuel k1) g e n v1 v2 z v xs))
-   true (ble n 1))=false at h
-  rw [d9,B4,bR] at h
-  cases h0:ble v.length 1 with
-  | true=>rw [h0] at h;simp at h
-  | false =>
-   rw [h0,Bool.cond_false] at h
-   have hlen:2 ≤ v.length:=by by_contra hc';rw [ble_eq_true_of_le (by omega)] at h0;simp at h0
-   have hmin:Min Z0 mz tm k' S:=⟨hl.toZ0,fun q hq hs'=>hmW q hq (hs'.mono le_rfl (z6 Set.subset_union_right))⟩
-   have hcov:∀ t f,TF tm fm t f->∃ w∈S,l9 w t f:=fun t f htf =>
-    hl.toZ0.cov htf.1 (b7 Xctx.htm (Xctx.hfm▸htf.2))
-   have haux':∀ w∈v,w.aux=c6 mode (bif mode then tm else fm) w.tt:=fun w hw =>
-    Xctx.hdom▸hs.aux w hw
-   rw [Xctx.hdom] at h
-   obtain ⟨xs,hxs,hmap,hxok⟩:=j0 Xctx.hmz Xctx.htm Xctx.hfm mode Xctx.hmode hs.rep haux' hcov _
-   rw [hxs] at h
-   obtain ⟨y,v1,v2,hFy,hyk,hvc⟩:=o1 Xctx.hmode Xctx.htm Xctx.hfm Xctx.hT0 Xctx.hT1 hs.rep hs.sub haux' hmap hxok hmin hk
-   have hy:=(hFy _).symm.trans h
-   simp only [d9] at hy
-   obtain ⟨hyO,hyP⟩:=or_false' hy
-   rw [← Xctx.hdom] at hyO hyP
-   rcases T7 hRle hRinj hl hmW with hlR | ⟨k0,d,a,b,S1,rfl,ha,hb',hlb,hbi,hl1⟩
-   · exact n5 Xctx hs hcod hlen hmap hxok hk hkK hlR hmW hyk hvc hyP
-   · obtain ⟨k,rfl⟩:∃ j,k=j + 1:=⟨k - 1,by omega⟩
-     have hSe:=NK.sizeB hs.rep.card hmin hk hbi hl1.toZ0 hyk
-     have hk1:v.length=k + 1 - y->v.length=k + 1/\∀ u∈S,b8 v1 v2 u=false->b6 tm fm S u:=fun heq=>by
-      rcases hyk with rfl | ⟨rfl,hvk,_⟩
-      · exact ⟨by omega,hvc (by omega) rfl⟩
-      · omega
-     have hk2:v.length < k + 1 - y->k + 1 - y=k + 1:=fun heq=>by
-      rcases hyk with rfl | ⟨rfl,hvk,_⟩ <;> omega
-     obtain ⟨z',r,hf,hst,hmem⟩:=W6 Xctx hs hmin (by omega) rfl hmap hxok hSe hk1 hk2 hbi hl1.toZ0 hcod ha hb' hlb hyO
-     have hfr:R (op d a b)=0:=by
-      by_contra hne
-      refine hmW k0 (by omega) (hl1.toZ0.sol.mono le_rfl fun x hx=>?_)
-      have hx':=hbi.sub.2.2 hx;simp only [mem_insert] at hx'
-      rcases hx' with rfl | hx';exacts [inl (inl hne),inl (inr hx')]
-     have hcod':∀ w∈r,w.r=R w.tt:=fun w hw=>by
-      rcases hmem w hw with ⟨e1,e2⟩ | h'
-      · rw [e1,e2,hfr]
-      · exact hcod w h'
-     exact ih k (gkey (R a) (R b) d + 1) z' r S1 hf hst hcod' k0 (by omega) (by omega) hl1 (B5 hbi hmW)
+  have hmin:Min Z0 mz tm k' S:=⟨hl.toZ0,fun q hq hs'=>hmW q hq (hs'.mono le_rfl (z6 Set.subset_union_right))⟩
+  by_cases hb : guard.blocked tm fm k v = true
+  · exact guard.sound Xctx.hfm hb ((hl.toZ0.sol).mono hk (fun _ hx=>hs.rep.mem.mp hx))
+  have hn:=Bool.eq_false_iff.mpr hb
+  simp only [A0,hn,Bool.false_eq_true,ite_false] at h
+  obtain ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hvc,hy⟩:=frontier_failure Xctx hs hmin hk h
+  obtain ⟨hyO,hyP⟩:=or_false' hy
+  rcases T7 hRle hRinj hl hmW with hlR | ⟨k0,d,a,b,S1,rfl,ha,hb',hlb,hbi,hl1⟩
+  · exact n5 Xctx hs hcod hlen hmap hxok hk hkK hlR hmW hyk hvc hyP
+  · obtain ⟨k,rfl⟩:∃ j,k=j + 1:=⟨k - 1,by omega⟩
+    have hSe:=NK.sizeB hs.rep.card hmin hk hbi hl1.toZ0 hyk
+    have hk1:v.length=k + 1 - y->v.length=k + 1/\∀ u∈S,b8 v1 v2 u=false->b6 tm fm S u:=fun heq=>by
+     rcases hyk with rfl | ⟨rfl,hvk,_⟩
+     · exact ⟨by omega,hvc (by omega) rfl⟩
+     · omega
+    have hk2:v.length < k + 1 - y->k + 1 - y=k + 1:=fun heq=>by
+     rcases hyk with rfl | ⟨rfl,hvk,_⟩ <;> omega
+    obtain ⟨z',r,hf,hst,hmem⟩:=W6 Xctx hs hmin (by omega) rfl hmap hxok hSe hk1 hk2 hbi hl1.toZ0 hcod ha hb' hlb hyO
+    have hfr:R (op d a b)=0:=by
+     by_contra hne
+     refine hmW k0 (by omega) (hl1.toZ0.sol.mono le_rfl fun x hx=>?_)
+     have hx':=hbi.sub.2.2 hx;simp only [mem_insert] at hx'
+     rcases hx' with rfl | hx';exacts [inl (inl hne),inl (inr hx')]
+    have hcod':∀ w∈r,w.r=R w.tt:=fun w hw=>by
+     rcases hmem w hw with ⟨e1,e2⟩ | h'
+     · rw [e1,e2,hfr]
+     · exact hcod w h'
+    exact ih k (gkey (R a) (R b) d + 1) z' r S1 hf hst hcod' k0 (by omega) (by omega) hl1 (B5 hbi hmW)
 lemma A6 {K H3 ph3 k lb z:ℕ} {v:List W} {S:Finset ℕ} {k':ℕ} (htc:K6 mode dom tm fm g K H3 ph3 (bif mode then a6 fm else a6 tm) k lb z v=false) (hs:p4 mode dom mz P tm k z v S) (hk:k' ≤ k) (hmin:Min Z0 mz tm k' S):∃ xs y v1 v2,2 ≤ v.length/\xs.map X.w=v/\(∀ a∈xs,w7 tm fm S a)/\(y=0\/(y=1/\v.length=k/\NK Z0 mz tm k' S))/\(v.length=k->y=0->∀ u∈S,b8 v1 v2 u=false->b6 tm fm S u)/\o6 mode dom tm fm (bif mode then a6 fm else a6 tm) lb H3 (A0 mode dom tm fm g K (bif mode then a6 fm else a6 tm) K (k - 1)) g (k - y) v.length v1 v2 z v xs=false/\(Nat.beq ph3 1=true->t3 mode dom tm fm (bif mode then a6 fm else a6 tm) 0 (E1 mode dom tm fm g (bif mode then a6 fm else a6 tm) K (k - 1)) g (k - y) v.length v1 v2 z v xs=false):=by
- change st (E2 v) (fun n=>selectBool
-  (i7 mode dom (bif mode then a6 fm else a6 tm) v fun xs =>
-   v0 mode dom (bif mode then a6 fm else a6 tm) (Nat.succ k) n xs fun y v1 v2 =>
-    st (Nat.sub k 1) fun k1=>st (Nat.sub k y) fun e =>
-     selectBool
-      (selectBool false
-       (t3 mode dom tm fm (bif mode then a6 fm else a6 tm) 0 (E1 mode dom tm fm g (bif mode then a6 fm else a6 tm) K k1) g e n v1 v2 z v xs)
-       (Nat.beq ph3 1))
-      true
-      (o6 mode dom tm fm (bif mode then a6 fm else a6 tm) lb H3 (A0 mode dom tm fm g K (bif mode then a6 fm else a6 tm) K k1) g e n v1 v2 z v xs))
-  true (ble n 1))=false at htc
- rw [d9,B4,bR] at htc
- cases h0:ble v.length 1 with
- | true=>rw [h0] at htc;simp at htc
- | false =>
-  rw [h0,Bool.cond_false] at htc
-  have hlen:2 ≤ v.length:=by by_contra hc';rw [ble_eq_true_of_le (by omega)] at h0;simp at h0
-  have hcov:∀ t f,TF tm fm t f->∃ w∈S,l9 w t f:=fun t f htf =>
-   hmin.1.cov htf.1 (b7 Xctx.htm (Xctx.hfm▸htf.2))
-  have haux':∀ w∈v,w.aux=c6 mode (bif mode then tm else fm) w.tt:=fun w hw =>
-   Xctx.hdom▸hs.aux w hw
-  rw [Xctx.hdom] at htc
-  obtain ⟨xs,hxs,hmap,hxok⟩:=j0 Xctx.hmz Xctx.htm Xctx.hfm mode Xctx.hmode hs.rep haux' hcov _
-  rw [hxs] at htc
-  obtain ⟨y,v1,v2,hFy,hyk,hvc⟩:=o1 Xctx.hmode Xctx.htm Xctx.hfm Xctx.hT0 Xctx.hT1 hs.rep hs.sub haux' hmap hxok hmin hk
-  have hy:=(hFy _).symm.trans htc
-  simp only [d9] at hy
-  obtain ⟨h1,h2⟩:=or_false' hy
-  rw [← Xctx.hdom] at h1 h2
-  refine ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hvc,h1,fun hph=>?_⟩
-  rw [bR,hph,Bool.cond_true] at h2;exact h2
+ obtain ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hvc,hy⟩:=frontier_failure Xctx hs hmin hk htc
+ obtain ⟨h1,h2⟩:=or_false' hy
+ 
+ refine ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hvc,h1,fun hph=>?_⟩
+ rw [bR,hph,Bool.cond_true] at h2;exact h2
 lemma A7 {K H2 ph2 H3 ph3 k lb z:ℕ} {v:List W} {S:Finset ℕ} {k':ℕ} (htc:K7 mode dom tm fm g K H2 ph2 H3 ph3 (bif mode then a6 fm else a6 tm) k lb z v=false) (hs:p4 mode dom mz P tm k z v S) (hk:k' ≤ k) (hmin:Min Z0 mz tm k' S):∃ xs y v1 v2,2 ≤ v.length/\xs.map X.w=v/\(∀ a∈xs,w7 tm fm S a)/\(y=0\/(y=1/\v.length=k/\NK Z0 mz tm k' S))/\(v.length=k->y=0->∀ u∈S,b8 v1 v2 u=false->b6 tm fm S u)/\o6 mode dom tm fm (bif mode then a6 fm else a6 tm) lb H2 (@Bool.rec (fun _=>ℕ->ℕ->List W->Bool) (K6 mode dom tm fm g K H3 ph3 (bif mode then a6 fm else a6 tm) (k - 1)) (A0 mode dom tm fm g K (bif mode then a6 fm else a6 tm) K (k - 1)) (Bool.and (Nat.beq H3 FF) (Nat.beq ph3 1))) g (k - y) v.length v1 v2 z v xs=false/\(Nat.beq ph2 1=true->t3 mode dom tm fm (bif mode then a6 fm else a6 tm) 0 (E1 mode dom tm fm g (bif mode then a6 fm else a6 tm) K (k - 1)) g (k - y) v.length v1 v2 z v xs=false):=by
- change st (E2 v) (fun n=>selectBool
-  (i7 mode dom (bif mode then a6 fm else a6 tm) v fun xs =>
-   v0 mode dom (bif mode then a6 fm else a6 tm) (Nat.succ k) n xs fun y v1 v2 =>
-    st (Nat.sub k 1) fun k1=>st (Nat.sub k y) fun e =>
-     selectBool
-      (selectBool false
-       (t3 mode dom tm fm (bif mode then a6 fm else a6 tm) 0 (E1 mode dom tm fm g (bif mode then a6 fm else a6 tm) K k1) g e n v1 v2 z v xs)
-       (Nat.beq ph2 1))
-      true
-      (o6 mode dom tm fm (bif mode then a6 fm else a6 tm) lb H2
-       (@Bool.rec (fun _=>ℕ->ℕ->List W->Bool)
-        (K6 mode dom tm fm g K H3 ph3 (bif mode then a6 fm else a6 tm) k1)
-        (A0 mode dom tm fm g K (bif mode then a6 fm else a6 tm) K k1)
-        (Bool.and (Nat.beq H3 FF) (Nat.beq ph3 1)))
-       g e n v1 v2 z v xs))
-  true (ble n 1))=false at htc
- rw [d9,B4,bR] at htc
- cases h0:ble v.length 1 with
- | true=>rw [h0] at htc;simp at htc
- | false =>
-  rw [h0,Bool.cond_false] at htc
-  have hlen:2 ≤ v.length:=by by_contra hc';rw [ble_eq_true_of_le (by omega)] at h0;simp at h0
-  have hcov:∀ t f,TF tm fm t f->∃ w∈S,l9 w t f:=fun t f htf =>
-   hmin.1.cov htf.1 (b7 Xctx.htm (Xctx.hfm▸htf.2))
-  have haux':∀ w∈v,w.aux=c6 mode (bif mode then tm else fm) w.tt:=fun w hw =>
-   Xctx.hdom▸hs.aux w hw
-  rw [Xctx.hdom] at htc
-  obtain ⟨xs,hxs,hmap,hxok⟩:=j0 Xctx.hmz Xctx.htm Xctx.hfm mode Xctx.hmode hs.rep haux' hcov _
-  rw [hxs] at htc
-  obtain ⟨y,v1,v2,hFy,hyk,hvc⟩:=o1 Xctx.hmode Xctx.htm Xctx.hfm Xctx.hT0 Xctx.hT1 hs.rep hs.sub haux' hmap hxok hmin hk
-  have hy:=(hFy _).symm.trans htc
-  simp only [d9] at hy
-  obtain ⟨h1,h2⟩:=or_false' hy
-  rw [← Xctx.hdom] at h1 h2
-  refine ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hvc,h1,fun hph=>?_⟩
-  rw [bR,hph,Bool.cond_true] at h2;exact h2
+ obtain ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hvc,hy⟩:=frontier_failure Xctx hs hmin hk htc
+ obtain ⟨h1,h2⟩:=or_false' hy
+ 
+ refine ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hvc,h1,fun hph=>?_⟩
+ rw [bR,hph,Bool.cond_true] at h2;exact h2
 end SoundSearch
 lemma u5 (L:List ℕ) (m s k:ℕ):f9 L m s k=0\/(k ≤ f9 L m s k/\f9 L m s k < k + L.length):=by
  induction L generalizing k with
@@ -5349,30 +5263,8 @@ lemma I8 {mode:Bool} {dom mz tm fm g:ℕ} {P:List ℕ} (Xctx:Ctx mode dom mz tm 
   o6 mode dom tm fm (bif mode then a6 fm else a6 tm) 0 p.h1 (K7 mode dom tm fm g K p.h2 p.ph2 p.h3 p.ph3 (bif mode then a6 fm else a6 tm) (K - 1)) g (K - y) v.length v1 v2 z v xs=false:=by
   intro p hp
   have hp':=h p hp
-  change st (E2 v) (fun n=>selectBool
-   (i7 mode dom (bif mode then a6 fm else a6 tm) v fun xs =>
-    v0 mode dom (bif mode then a6 fm else a6 tm) (Nat.succ K) n xs fun y v1 v2 =>
-     st (Nat.sub K 1) fun k1=>st (Nat.sub K y) fun e =>
-      o6 mode dom tm fm (bif mode then a6 fm else a6 tm) 0 p.h1 (K7 mode dom tm fm g K p.h2 p.ph2 p.h3 p.ph3 (bif mode then a6 fm else a6 tm) k1) g e n v1 v2 z v xs)
-   true (ble n 1))=false at hp'
-  rw [d9,B4,bR] at hp'
-  cases h0:ble v.length 1 with
-  | true=>rw [h0] at hp';simp at hp'
-  | false =>
-   rw [h0,Bool.cond_false] at hp'
-   have hlen:2 ≤ v.length:=by by_contra hc';rw [ble_eq_true_of_le (by omega)] at h0;simp at h0
-   have hcov:∀ t f,TF tm fm t f->∃ w∈S,l9 w t f:=fun t f htf =>
-    hl.cov htf.1 (b7 Xctx.htm (Xctx.hfm▸htf.2))
-   have haux':∀ w∈v,w.aux=c6 mode (bif mode then tm else fm) w.tt:=fun w hw =>
-    Xctx.hdom▸hs.aux w hw
-   rw [Xctx.hdom] at hp'
-   obtain ⟨xs,hxs,hmap,hxok⟩:=j0 Xctx.hmz Xctx.htm Xctx.hfm mode Xctx.hmode hs.rep haux' hcov _
-   rw [hxs] at hp'
-   obtain ⟨y,v1,v2,hFy,hyk,hvc⟩:=o1 Xctx.hmode Xctx.htm Xctx.hfm Xctx.hT0 Xctx.hT1 hs.rep hs.sub haux' hmap hxok hmin hk
-   have hy:=(hFy _).symm.trans hp'
-   simp only [d9] at hy
-   rw [← Xctx.hdom] at hy
-   exact ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hvc,hy⟩
+  obtain ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hvc,hy⟩:=frontier_failure Xctx hs hmin hk hp'
+  exact ⟨xs,y,v1,v2,hlen,hmap,hxok,hyk,hvc,hy⟩
  by_cases hGe:G=∅
  · cases hlG.toR hGe with
    | stop =>
@@ -6071,6 +5963,103 @@ end Bridge
 end PEqualNP.Outside.V_meta_124337__k17_aux
 
 namespace PEqualNP.Outside.V_meta_124337__k17_aux
+private theorem cutMap {m t q n : Nat} {S : Set Nat} (h : Sol Z0 m t q S) :
+    Sol Z0 n (t &&& n) q ((fun x => x &&& n) '' S) := by
+  induction h with
+  | done h => exact .done ⟨_,h,rfl⟩
+  | @bi q S d a b ha hb _ _ ih =>
+    apply Sol.bi (d:=d) (Set.mem_image_of_mem _ ha) (Set.mem_image_of_mem _ hb) (E5 _ _ _)
+    simpa [Set.image_insert_eq,r7] using ih
+
+private theorem prependWire {n t p : Nat} {U : Set Nat} (hw : Sol Z0 n t p U) :
+    ∀ {k g}, Sol Z0 n g k (insert t U) → Sol Z0 n g (p+k) U := by
+  induction hw with
+  | done ht => intro k g h; exact h.mono (by omega) (Set.insert_subset ht (fun _ h=>h))
+  | @bi p U d a b ha hb hal _ ih =>
+    intro k g h
+    have h' := h.mono le_rfl (Set.insert_subset_insert (Set.subset_insert (op d a b) U))
+    simpa [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using Sol.bi ha hb hal (ih h')
+
+def canPay (cost : Nat → Nat) (n : Nat) : List W → Nat → Bool
+ | [], _ => true
+ | w::ws, cap => let q:=cost (w.tt&&&n); q ≤ cap && canPay cost n ws (cap-q)
+
+private theorem payWires {n cap k lo tg : Nat} {U : Set Nat} {cost : Nat → Nat} {v : List W}
+ (hw : ∀ x, cost x < lo → Sol Z0 n x (cost x) U) (hc : cap < lo)
+ (hp : canPay cost n v cap = true)
+ (hs : Sol Z0 n tg k (U ∪ {x | ∃ w∈v, w.tt&&&n=x})) : Sol Z0 n tg (cap+k) U := by
+ induction v generalizing U cap with
+ | nil => exact hs.mono (by omega) (by simpa)
+ | cons w ws ih =>
+  simp only [canPay,Bool.and_eq_true,decide_eq_true_eq] at hp
+  let y:=w.tt&&&n
+  have hy:=hw y (by dsimp [y];omega)
+  have ht : Sol Z0 n tg k (insert y U ∪ {x | ∃ z∈ws,z.tt&&&n=x}) := by
+   apply hs.mono le_rfl
+   rintro x (hu | ⟨z,hz,rfl⟩)
+   · exact inl (inr hu)
+   · rcases List.mem_cons.mp hz with rfl | hz
+     · exact inl (inl rfl)
+     · exact inr ⟨z,hz,rfl⟩
+  have h' := ih (U:=insert y U) (fun x hx => (hw x hx).mono le_rfl (Set.subset_insert ..)) (by omega) hp.2 ht
+  exact (prependWire hy h').mono (by dsimp [y];omega) (fun _ h=>h)
+
+def oneMaskCut [Bank] {scope n lo : Nat} (sub : n&&&scope=n) (bound : Imp n lo)
+ (cost : Nat → Nat) (ok : ∀ x,cost x < lo → Sol Z0 n x (cost x) (C n (WZ n))) : LiveCut where
+ blocked tm fm k v := tm==T&&&scope && fm==(scope^^^(T&&&scope)) && k<lo && canPay cost n v (lo-k-1)
+ sound := by
+  intro m tm fm k v he h hs
+  simp only [Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at h
+  rcases h with ⟨⟨⟨rfl,hf⟩,hk⟩,hp⟩
+  have hm:=congrArg (fun x=>x^^^(T&&&scope)) (he.symm.trans hf)
+  simp only [Nat.xor_assoc,Nat.xor_self,Nat.xor_zero] at hm
+  subst m
+  have h' := cutMap (n:=n) hs
+  rw [Nat.and_assoc,Nat.and_comm scope n,sub] at h'
+  apply bound.2.2 (lo-k-1+k) (by omega)
+  apply payWires ok (by omega) hp
+  apply h'.mono le_rfl
+  rintro x ⟨_,⟨w,hw,rfl⟩,rfl⟩
+  exact inr ⟨w,hw,rfl⟩
+private def wires [Bank] (n : Nat) := 0::n::rawP.map (fun x=>x&&&n)
+private def pairs (L : List Nat) := L.flatMap fun a=> L.flatMap fun b=>[a&&&b,a|||b]
+inductive CostTree where
+ | nil
+ | bin : Nat → Nat → CostTree → CostTree → CostTree
+def CostTree.find : CostTree → Nat → Nat
+ | .nil, _ => 32
+ | .bin w c l r, x => if x<w then l.find x else if x=w then c else r.find x
+private def CostTree.valid (L A : List Nat) : CostTree → Bool
+ | .nil => true
+ | .bin w c l r => ((c==0 && L.contains w) || (c==1 && A.contains w)) && l.valid L A && r.valid L A
+private theorem CostTree.cert [Bank] (n : Nat) {t : CostTree}
+ (ht : t.valid (wires n) (pairs (wires n))=true) :
+ ∀ x,t.find x < 32 → Sol Z0 n x (t.find x) (C n (WZ n)) := by
+ have raw : ∀ a∈wires n,a∈C n (WZ n) := by
+  intro a h
+  simp only [wires,List.mem_cons,List.mem_map] at h
+  rcases h with rfl | rfl | ⟨u,hu,rfl⟩
+  · exact inr (inl rfl)
+  · exact inr (inr rfl)
+  · exact inl ⟨_,hu,rfl⟩
+ induction t with
+ | nil => intro x hx; simp [CostTree.find] at hx
+ | bin w c l r il ir =>
+  simp only [CostTree.valid,Bool.and_eq_true,Bool.or_eq_true,beq_iff_eq,List.contains_iff_mem] at ht
+  intro x; simp only [CostTree.find]; split
+  · exact il ht.1.2 x
+  · split
+    · intro _; subst x
+      rcases ht.1.1 with ⟨rfl,h⟩ | ⟨rfl,h⟩
+      · exact .done (raw _ h)
+      · simp only [pairs,List.mem_flatMap,List.mem_cons,List.not_mem_nil,or_false] at h
+        obtain ⟨a,ha,b,hb,h⟩:=h
+        rcases h with rfl | rfl
+        · exact .bi (d:=false) (raw _ ha) (raw _ hb) (E5 ..) (.done (inl rfl))
+        · exact .bi (d:=true) (raw _ ha) (raw _ hb) (E5 ..) (.done (inl rfl))
+    · exact ir ht.2 x
+
+variable [LiveCut]
 deriving instance DecidableEq for W
 structure ReplayFrame where
  mode : Bool
@@ -6099,13 +6088,8 @@ theorem patchKFrames_eq {h3 : Nat} {frames : List ReplayFrame} (h : ∀ t∈fram
 noncomputable section
 variable [bank : Bank]
 def kReplayK7 (F : ReplayFrame → Bool) (mode:Bool) (dom tm fm g K H2 ph2 H3 ph3:ℕ) (bits:List ℕ) (k lb z:ℕ) (v:List W):Bool :=
- st (E2 v) fun n =>
-  @Bool.rec (fun _=>Bool)
-   (i7 mode dom bits v fun xs =>
-    v0 mode dom bits (Nat.succ k) n xs fun y v1 v2 =>
-     st (Nat.sub k 1) fun k1 =>
-     st (Nat.sub k y) fun e =>
-      @Bool.rec (fun _=>Bool)
+ withFrontier mode dom bits k v (fun k1 e n v1 v2 xs =>
+   @Bool.rec (fun _=>Bool)
        (@Bool.rec (fun _=>Bool) false
         (t3 mode dom tm fm bits 0 (E1 mode dom tm fm g bits K k1) g e n v1 v2 z v xs)
         (Nat.beq ph2 1))
@@ -6116,16 +6100,9 @@ def kReplayK7 (F : ReplayFrame → Bool) (mode:Bool) (dom tm fm g K H2 ph2 H3 ph
          (A0 mode dom tm fm g K bits K k1)
          (Bool.and (Nat.beq H3 FF) (Nat.beq ph3 1)))
         g e n v1 v2 z v xs))
-   true (Nat.ble n 1)
 def kReplayY4 (F : ReplayFrame → Bool) (mode:Bool) (dom tm fm g K H1 H2 ph2 H3 ph3:ℕ) (bits:List ℕ) (z:ℕ) (v:List W):Bool :=
- st (E2 v) fun n =>
-  @Bool.rec (fun _=>Bool)
-   (i7 mode dom bits v fun xs =>
-    v0 mode dom bits (Nat.succ K) n xs fun y v1 v2 =>
-     st (Nat.sub K 1) fun k1 =>
-     st (Nat.sub K y) fun e =>
-      o6 mode dom tm fm bits 0 H1 (kReplayK7 F mode dom tm fm g K H2 ph2 H3 ph3 bits k1) g e n v1 v2 z v xs)
-   true (Nat.ble n 1)
+ withFrontier mode dom bits K v (fun k1 e n v1 v2 xs =>
+   o6 mode dom tm fm bits 0 H1 (kReplayK7 F mode dom tm fm g K H2 ph2 H3 ph3 bits k1) g e n v1 v2 z v xs)
 def kReplaychk (F : ReplayFrame → Bool) (Q:List (ℕ×ℕ)) (mz K H1 H2 ph2 H3 ph3:ℕ):Bool :=
  let tm:=Nat.land T mz
  let fm:=Nat.xor mz tm
@@ -6255,19 +6232,19 @@ theorem exclusion {words : List Nat} {k : Nat} [bank : Bank]
 end PEqualNP.Outside.V_meta_124337__k17_aux.Quotients
 namespace PEqualNP.Outside.V_meta_124337__k17_aux.Quotients
 open PEqualNP.Outside.V_meta_124337__k17_aux
-abbrev checkedLeaf [Bank] (hints : List (Nat × Nat)) (m k : Nat) (s : Shard) : Prop :=
+abbrev checkedLeaf [Bank] [LiveCut] (hints : List (Nat × Nat)) (m k : Nat) (s : Shard) : Prop :=
   chk hints m k s.h1 s.h2 s.ph2 s.h3 s.ph3 = false
-noncomputable def testShard [Bank] (h : List (Nat × Nat)) (m k : Nat) (p : Shard) : Bool :=
+noncomputable def testShard [Bank] [LiveCut] (h : List (Nat × Nat)) (m k : Nat) (p : Shard) : Bool :=
   !chk h m k p.h1 p.h2 p.ph2 p.h3 p.ph3
-abbrev CheckedGroup [Bank] (h : List (Nat × Nat)) (m k : Nat) :=
+abbrev CheckedGroup [Bank] [LiveCut] (h : List (Nat × Nat)) (m k : Nat) :=
   {ps : List Shard // ∀ p ∈ ps, checkedLeaf h m k p}
-def tested [Bank] {h : List (Nat × Nat)} {m k : Nat} (ps : List Shard)
+def tested [Bank] [LiveCut] {h : List (Nat × Nat)} {m k : Nat} (ps : List Shard)
     (ok : ps.all (testShard h m k) = true) : CheckedGroup h m k :=
   ⟨ps, fun p hp => by simpa [testShard, checkedLeaf] using List.all_eq_true.mp ok p hp⟩
-def checkedCase [Bank] {h : List (Nat × Nat)} {m k : Nat} (p : Shard)
+def checkedCase [Bank] [LiveCut] {h : List (Nat × Nat)} {m k : Nat} (p : Shard)
     (ok : checkedLeaf h m k p) : CheckedGroup h m k :=
   ⟨[p], by simpa using ok⟩
-theorem inGroups [Bank] {h : List (Nat × Nat)} {m k : Nat} (xs : List (CheckedGroup h m k)) :
+theorem inGroups [Bank] [LiveCut] {h : List (Nat × Nat)} {m k : Nat} (xs : List (CheckedGroup h m k)) :
     ∀ p ∈ xs.flatMap Subtype.val, checkedLeaf h m k p := by
   intro p hp
   obtain ⟨g, _, h⟩ := List.mem_flatMap.mp hp
@@ -6282,7 +6259,12 @@ open PEqualNP.Outside.V_meta_124337__k17_aux
 namespace Q15
 def words : List Nat := [31, 992, 1113121, 9412872, 32573506, 4329604, 17318416]
 private instance : Bank := ⟨words.map embed,by decide +kernel,by decide +kernel⟩
-abbrev certTest := @tested inferInstance [] 0xbc0befbef 11
+private theorem h50478382016 : Imp 50478382016 9 := impE (by decide) (by decide) (by decide +kernel)
+private theorem h50478379055 : Imp 50478379055 9 := impE (by decide) (by decide) (by decide +kernel)
+private theorem h46182349547 : Imp 46182349547 8 := impE (by decide) (by decide) (by decide +kernel)
+private theorem h16110121935 : Imp 16110121935 10 := impE (by decide) (by decide) (by decide +kernel)
+private def certHints : List (Nat × Nat) := [(50478382016, 9), (50478379055, 9), (46182349547, 8), (16110121935, 10)]
+abbrev certTest := @tested inferInstance inferInstance certHints 0xbc0befbef 11
 def part0 := certTest [firstKeys 0xc0000000f0000000fc000000ff00000080000000000000000000] (by decide +kernel)
 def part1 := certTest [firstKeys 0x1c00000c00000000000] (by decide +kernel)
 def part2 := certTest [firstKeys 0x3000000000] (by decide +kernel)
@@ -6297,9 +6279,15 @@ def certCases1 := [part6, part7, part8]
 private def shardscertGroups := certCases0 ++ certCases1
 private def shardscert : List Shard := shardscertGroups.flatMap Subtype.val
 private theorem cert : Imp 0xbc0befbef 12 := by
-  apply imp_of_chk (M:=shardscert) (Q:=[]) (by decide) (by decide) (by decide)
+  apply imp_of_chk (M:=shardscert) (Q:=certHints) (by decide) (by decide) (by decide)
 
-  · intro e he; cases he
+  · intro e he
+    simp only [certHints,List.mem_cons,List.not_mem_nil,or_false] at he
+    rcases he with rfl | rfl | rfl | rfl
+    · exact h50478382016
+    · exact h50478379055
+    · exact h46182349547
+    · exact h16110121935
   · decide +kernel
   · exact inGroups shardscertGroups
 theorem excluded : ¬ Sol Z0 33554431 9550709 11 (C 33554431 {w | w ∈ words}) :=
@@ -6311,37 +6299,16 @@ open PEqualNP.Outside.V_meta_124337__k17_aux
 namespace Q21
 def words : List Nat := [2164831, 992, 31744, 5214340, 32505856, 1082401, 8659208, 17318416]
 private instance : Bank := ⟨words.map embed,by decide +kernel,by decide +kernel⟩
-abbrev sub0Test := @tested inferInstance [] 0xbc0befbc0 11
-def part0 := sub0Test [firstKeys (keyBit 109)] (by decide +kernel)
-def part1 := sub0Test [firstKeys (keyRange 73 4)] (by decide +kernel)
-def part2 := sub0Test [⟨keyBit 43, gateMask41, 0, FF, 1⟩] (by decide +kernel)
-def part3 := sub0Test [firstKeys 0x3c00000000000] (by decide +kernel)
-def part4 := sub0Test [firstKeys 0x7f000000000] (by decide +kernel)
-def part5 := sub0Test [⟨keyBit 43, gateMask46, 0, FF, 1⟩] (by decide +kernel)
-def sub0Cases0 := [part0, part1, part2, part3, part4, part5]
-def part6 := sub0Test [firstKeys 0x3000003e0000000000000000000] (by decide +kernel)
-def part7 := sub0Test [firstKeys 0x300000000000, firstKeys 0x300000003c0000003f0000003000000000000000000000000000000000000, ⟨keyBit 43, gateMask120, 1, FF, 1⟩, firstKeys (keyRange 106 3), firstKeys phaseMask1, firstKeys (keyBit 110)] (by decide +kernel)
-def part8 := sub0Test [firstKeys (keyRange 70 3), firstKeys 0xfc0000020000000000000000000000000000, firstKeys (keyRange 111 2)] (by decide +kernel)
-def sub0Cases1 := [part6, part7, part8]
-private def shardssub0Groups := sub0Cases0 ++ sub0Cases1
-private def shardssub0 : List Shard := shardssub0Groups.flatMap Subtype.val
-private theorem sub0 : Imp 0xbc0befbc0 12 := by
-  apply imp_of_chk (M:=shardssub0) (Q:=[]) (by decide) (by decide) (by decide)
-
-  · intro e he; cases he
-  · decide +kernel
-  · exact inGroups shardssub0Groups
 private theorem sub1 : Imp 0xbc0bef02f 10 := impE (by decide) (by decide) (by decide +kernel)
 private theorem sub2 : Imp 0xbc0bc0bef 9 := impE (by decide) (by decide) (by decide +kernel)
 private theorem sub3 : Imp 0xbc002fbef 11 := impE (by decide) (by decide) (by decide +kernel)
 private theorem sub4 : Imp 0xbefbef 10 := impE (by decide) (by decide) (by decide +kernel)
 private theorem sub5 : Imp 0xb80baebae 10 := impE (by decide) (by decide) (by decide +kernel)
-private theorem sub6 : Imp 0xb40b6db6d 12 := impE (by decide) (by decide) (by decide +kernel)
 private theorem sub7 : Imp 0xac0aebaeb 11 := impE (by decide) (by decide) (by decide +kernel)
 private theorem sub8 : Imp 0x9c09e79e7 10 := impE (by decide) (by decide) (by decide +kernel)
 private theorem sub9 : Imp 0x3c03cf3cf 11 := impE (by decide) (by decide) (by decide +kernel)
-private def hintscert : List (Nat × Nat) := [(50478382016, 12), (50478379055, 10), (50478189551, 9), (50466061295, 11), (12516335, 10), (49404373934, 10), (48330365805, 12), (46182349547, 11), (41886317031, 10), (16110121935, 11)]
-abbrev certTest := @tested inferInstance hintscert 0xbc0befbef 12
+private def hintscert : List (Nat × Nat) := [(50478379055, 10), (50478189551, 9), (50466061295, 11), (12516335, 10), (49404373934, 10), (46182349547, 11), (41886317031, 10), (16110121935, 11)]
+abbrev certTest := @tested inferInstance inferInstance hintscert 0xbc0befbef 12
 def part9 := certTest [⟨keyBit 47, gateMask46, 0, FF, 1⟩] (by decide +kernel)
 def part10 := certTest [⟨keyBit 73, gateMask41, 0, FF, 1⟩] (by decide +kernel)
 def part11 := certTest [⟨keyBit 47, gateMask41, 0, FF, 1⟩] (by decide +kernel)
@@ -6369,14 +6336,12 @@ private theorem cert : Imp 0xbc0befbef 13 := by
   apply imp_of_chk (M:=shardscert) (Q:=hintscert) (by decide) (by decide) (by decide)
 
   · intro e he; simp only [hintscert,List.mem_cons,List.not_mem_nil,or_false] at he
-    rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact sub0
+    rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact sub1
     · exact sub2
     · exact sub3
     · exact sub4
     · exact sub5
-    · exact sub6
     · exact sub7
     · exact sub8
     · exact sub9
@@ -6391,7 +6356,10 @@ open PEqualNP.Outside.V_meta_124337__k17_aux
 namespace Q17
 def words : List Nat := [31, 4330468, 31744, 1015808, 32505856, 1082401, 2164802, 8659208, 17318416]
 private instance : Bank := ⟨words.map embed,by decide +kernel,by decide +kernel⟩
-abbrev sub0Test := @tested inferInstance [] 0xbc0befbc0 11
+private theorem h48330365760 : Imp 48330365760 9 := impE (by decide) (by decide) (by decide +kernel)
+private theorem h16110121920 : Imp 16110121920 10 := impE (by decide) (by decide) (by decide +kernel)
+private def sub0Hints : List (Nat × Nat) := [(48330365760, 9), (16110121920, 10)]
+abbrev sub0Test := @tested inferInstance inferInstance sub0Hints 0xbc0befbc0 11
 def part0 := sub0Test [⟨keyBit 109, gateMask44, 0, FF, 1⟩] (by decide +kernel)
 def part1 := sub0Test [firstKeys phaseMask3] (by decide +kernel)
 def part2 := sub0Test [⟨keyBit 109, gateMask112, 0, FF, 1⟩] (by decide +kernel)
@@ -6405,20 +6373,24 @@ def sub0Cases1 := [part6, part7]
 private def shardssub0Groups := sub0Cases0 ++ sub0Cases1
 private def shardssub0 : List Shard := shardssub0Groups.flatMap Subtype.val
 private theorem sub0 : Imp 0xbc0befbc0 12 := by
-  apply imp_of_chk (M:=shardssub0) (Q:=[]) (by decide) (by decide) (by decide)
+  apply imp_of_chk (M:=shardssub0) (Q:=sub0Hints) (by decide) (by decide) (by decide)
 
-  · intro e he; cases he
+  · intro e he
+    simp only [sub0Hints,List.mem_cons,List.not_mem_nil,or_false] at he
+    rcases he with rfl | rfl
+    · exact h48330365760
+    · exact h16110121920
   · decide +kernel
   · exact inGroups shardssub0Groups
-private theorem sub1 : Imp 0xbc0bef02f 12 := impE (by decide) (by decide) (by decide +kernel)
 private theorem sub2 : Imp 0xbc0bc0bef 10 := impE (by decide) (by decide) (by decide +kernel)
 private theorem sub3 : Imp 0xbc002fbef 11 := impE (by decide) (by decide) (by decide +kernel)
 private theorem sub4 : Imp 0xbefbef 11 := impE (by decide) (by decide) (by decide +kernel)
 private theorem sub5 : Imp 0xb80baebae 10 := impE (by decide) (by decide) (by decide +kernel)
 private theorem sub6 : Imp 0xb40b6db6d 11 := impE (by decide) (by decide) (by decide +kernel)
-private theorem sub7 : Imp 0xac0aebaeb 11 := impE (by decide) (by decide) (by decide +kernel)
 private theorem sub8 : Imp 0x9c09e79e7 11 := impE (by decide) (by decide) (by decide +kernel)
-abbrev sub9Test := @tested inferInstance [] 0x3c03cf3cf 11
+private theorem h16106189775 : Imp 16106189775 9 := impE (by decide) (by decide) (by decide +kernel)
+private def sub9Hints : List (Nat × Nat) := [(16110121920, 10), (16106189775, 9)]
+abbrev sub9Test := @tested inferInstance inferInstance sub9Hints 0x3c03cf3cf 11
 def part8 := sub9Test [firstKeys (keyRange 72 9)] (by decide +kernel)
 def part9 := sub9Test [firstKeys 0x3f00000e00000000000000000000] (by decide +kernel)
 def part10 := sub9Test [⟨keyBit 49, keyRange 72 9, 0, FF, 1⟩] (by decide +kernel)
@@ -6433,31 +6405,43 @@ def sub9Cases1 := [part14, part15, part16]
 private def shardssub9Groups := sub9Cases0 ++ sub9Cases1
 private def shardssub9 : List Shard := shardssub9Groups.flatMap Subtype.val
 private theorem sub9 : Imp 0x3c03cf3cf 12 := by
-  apply imp_of_chk (M:=shardssub9) (Q:=[]) (by decide) (by decide) (by decide)
+  apply imp_of_chk (M:=shardssub9) (Q:=sub9Hints) (by decide) (by decide) (by decide)
 
-  · intro e he; cases he
+  · intro e he
+    simp only [sub9Hints,List.mem_cons,List.not_mem_nil,or_false] at he
+    rcases he with rfl | rfl
+    · exact h16110121920
+    · exact h16106189775
   · decide +kernel
   · exact inGroups shardssub9Groups
-private def hintscert : List (Nat × Nat) := [(50478382016, 12), (50478379055, 12), (50478189551, 10), (50466061295, 11), (12516335, 11), (49404373934, 10), (48330365805, 11), (46182349547, 11), (41886317031, 11), (16110121935, 12)]
+private def hintscert : List (Nat × Nat) := [(50478382016, 12), (50478189551, 10), (50466061295, 11), (12516335, 11), (49404373934, 10), (48330365805, 11), (41886317031, 11), (16110121935, 12)]
+private def rules : CostTree := (.bin 4296211396 1 (.bin 12513280 1 (.bin 32768 1 (.bin 64 1 (.bin 4 0 (.bin 0 0 .nil .nil) .nil) (.bin 16384 1 (.bin 8192 1 .nil .nil) .nil)) (.bin 524288 1 (.bin 262144 1 (.bin 192512 0 .nil .nil) .nil) (.bin 12320768 0 (.bin 2097152 1 .nil .nil) .nil))) (.bin 2148016260 1 (.bin 1074196544 1 (.bin 1074008128 0 (.bin 1073741824 1 .nil .nil) .nil) (.bin 2148016256 0 (.bin 2147483648 1 .nil .nil) .nil)) (.bin 3222024384 1 (.bin 2159812736 1 (.bin 2148200576 1 .nil .nil) .nil) (.bin 4296035268 0 .nil .nil)))) (.bin 12888099780 1 (.bin 8592065028 1 (.bin 6444051396 1 (.bin 5370043332 1 (.bin 4307307460 1 .nil .nil) .nil) (.bin 8592065024 0 (.bin 8589934592 1 .nil .nil) .nil)) (.bin 9666073152 1 (.bin 8602288640 1 (.bin 8592224768 1 .nil .nil) .nil) (.bin 10740081280 1 .nil .nil))) (.bin 50466398336 1 (.bin 35442268224 1 (.bin 34368321536 1 (.bin 34368260096 0 .nil .nil) .nil) (.bin 50466058240 1 (.bin 50465865728 0 .nil .nil) .nil)) (.bin 50478186496 1 (.bin 50467996160 1 (.bin 50466933700 1 .nil .nil) .nil) (.bin 50478382020 0 .nil .nil)))))
+private theorem smallBound : Imp 50478382020 13 := by
+ apply imp0 (K:=12) (Q:=[(0xbc0befbc0,12)]) (by decide) (by decide) (by decide)
+ · intro e he; simp only [List.mem_cons,List.not_mem_nil,or_false] at he; subst e; exact sub0
+ · decide +kernel
+private theorem validRules : rules.valid (wires 50478382020) (pairs (wires 50478382020))=true := by decide +kernel
+private instance : LiveCut := oneMaskCut (scope:=0xbc0befbef) (by decide) smallBound rules.find
+ (fun x hx=>CostTree.cert 50478382020 validRules x (by omega))
 private def s49 : Shard := ⟨0x800000000000,phaseMask9,0,phaseMask2,1⟩
 namespace Atom49
-private def ws : List W := [⟨0xbc0000000,0xb2110a,0x10000,0,0x10000,5⟩,⟨0x800820820,0x18030110a,0x1000000000,0,0x1000000000,9⟩,⟨0x200208208,0x980921102,0x100000000,0,0x100000000,8⟩,⟨0x100104bc4,0x880a2100a,0,0,0,2⟩,⟨0x800820af,0x900b21100,0,0,0,0⟩,⟨0x80082082,0x900b21108,0x1000000,0,0x1000000,7⟩,⟨0x4006f041,0x980b0010a,0,0,0,0⟩,⟨0x40041041,0x980b2010a,0x100000,0,0x100000,6⟩,⟨0xbc0000,0x98002110a,0x1000,0,0x1000,4⟩,⟨0x2f000,0x980b0010a,0x100,0,0x100,3⟩]
-private def frame (z mask : Nat) : ReplayFrame := ⟨false,0x980b2110a,0x2400ceae5,0x980b2110a,0x8888888888,13,[1,4,32,64,128,0x200,0x800,0x2000,0x4000,0x8000,0x40000,0x80000,0x40000000,0x200000000],13,11,110,z,((ws.zipIdx.filter fun e=> mask.testBit e.2).map Prod.fst)⟩
-private def f0 := frame 0x89a9a99a98 0x15f
+private def ws : List W := [⟨0xbc0000000,0xb2110a,0x1000,0x0,0x1000,5⟩,⟨0x800820820,0x18030110a,0x10000000,0x0,0x10000000,9⟩,⟨0x200208208,0x980921102,0x1000000,0x0,0x1000000,8⟩,⟨0x100104bc4,0x880a2100a,0x0,0x0,0x0,2⟩,⟨0x800820af,0x900b21100,0x0,0x0,0x0,0⟩,⟨0x80082082,0x900b21108,0x100000,0x0,0x100000,7⟩,⟨0x4006f041,0x980b0010a,0x0,0x0,0x0,0⟩,⟨0x40041041,0x980b2010a,0x10000,0x0,0x10000,6⟩,⟨0xbc0000,0x98002110a,0x100,0x0,0x100,4⟩,⟨0x2f000,0x980b0010a,0x10,0x0,0x10,3⟩]
+private def frame (z mask : Nat) : ReplayFrame := ⟨false,0x980b2110a,0x2400ceae5,0x980b2110a,0x88888888,13,[1,4,32,64,128,0x200,0x800,0x2000,0x4000,0x8000,0x40000,0x80000,0x40000000,0x200000000],13,11,110,z,((ws.zipIdx.filter fun e=> mask.testBit e.2).map Prod.fst)⟩
+private def f0 := frame 0x899a99a8 0x15f
 private theorem ok0 : kFrameValue s49.h3 f0 = false := by decide +kernel
-private def f1 := frame 0x89a9999a98 0x1df
+private def f1 := frame 0x899999a8 0x1df
 private theorem ok1 : kFrameValue s49.h3 f1 = false := by decide +kernel
-private def f2 := frame 0x89a9a99998 0x35f
+private def f2 := frame 0x899a9998 0x35f
 private theorem ok2 : kFrameValue s49.h3 f2 = false := by decide +kernel
-private def f3 := frame 0x89a9999998 0x3df
+private def f3 := frame 0x89999998 0x3df
 private theorem ok3 : kFrameValue s49.h3 f3 = false := by decide +kernel
-private def f4 := frame 0x89a8a99a98 0x17f
+private def f4 := frame 0x898a99a8 0x17f
 private theorem ok4 : kFrameValue s49.h3 f4 = false := by decide +kernel
-private def f5 := frame 0x89a8999a98 0x1ff
+private def f5 := frame 0x898999a8 0x1ff
 private theorem ok5 : kFrameValue s49.h3 f5 = false := by decide +kernel
-private def f6 := frame 0x89a8a99998 0x37f
+private def f6 := frame 0x898a9998 0x37f
 private theorem ok6 : kFrameValue s49.h3 f6 = false := by decide +kernel
-private def f7 := frame 0x89a8999998 0x3ff
+private def f7 := frame 0x89899998 0x3ff
 private theorem ok7 : kFrameValue s49.h3 f7 = false := by decide +kernel
 theorem checked :checkedLeaf hintscert 0xbc0befbef 13 s49:=by
  apply kReplaychk_false (frames:=[f0,f1,f2,f3,f4,f5,f6,f7])
@@ -6477,7 +6461,7 @@ end Atom49
 
 
 
-abbrev certTest := @tested inferInstance hintscert 0xbc0befbef 13
+abbrev certTest := @tested inferInstance inferInstance hintscert 0xbc0befbef 13
 def part18 := certTest [⟨keyBit 47, keyBit 73, 0, keyBit 109, 0⟩] (by decide +kernel)
 def part19 := certTest [⟨keyBit 47, phaseMask8, 0, phaseMask2, 1⟩] (by decide +kernel)
 def part21 := certTest [⟨keyBit 47, keyBit 73, 0, keyBit 75, 0⟩] (by decide +kernel)
@@ -6558,15 +6542,13 @@ private theorem cert : Imp 0xbc0befbef 14 := by
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
 
   · intro e he; simp only [hintscert,List.mem_cons,List.not_mem_nil,or_false] at he
-    rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact sub0
-    · exact sub1
     · exact sub2
     · exact sub3
     · exact sub4
     · exact sub5
     · exact sub6
-    · exact sub7
     · exact sub8
     · exact sub9
   · decide
@@ -9967,14 +9949,6 @@ open PEqualNP.MetaComplexity.NestedCover Group4.Fanout.OrderedBridge
 end PEqualNP.Outside.V_meta_124337__k17_aux.Fan.Target
 
 namespace PEqualNP.Outside.V_meta_124337__k17_aux
-private theorem cutMap {m t q n : Nat} {S : Set Nat} (h : Sol Z0 m t q S) :
-    Sol Z0 n (t &&& n) q ((fun x => x &&& n) '' S) := by
-  induction h with
-  | done h => exact .done ⟨_,h,rfl⟩
-  | @bi q S d a b ha hb _ _ ih =>
-    apply Sol.bi (d:=d) (Set.mem_image_of_mem _ ha) (Set.mem_image_of_mem _ hb) (E5 _ _ _)
-    simpa [Set.image_insert_eq,r7] using ih
-
 private theorem cutSave {m t q : Nat} {S : Set Nat} (h : Sol Z0 m t q S) (u n : Nat)
     (ut : t ≠ u) (zero : u &&& n = 0) (base : 0 ∈ S) :
     Sol Z0 m t q (S \ {u}) ∨ ∃ j < q, Sol Z0 n (t &&& n) j ((fun x => x &&& n) '' S) := by
