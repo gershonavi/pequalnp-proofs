@@ -1620,8 +1620,11 @@ def e4 (a c:ℕ) (xs:List X):List X->Bool :=
     (ih m) (Nat.beq f.w.tt a))
   xs
 def b8 (v1 v2 t:ℕ):Bool := true
+def conflictSeen : List X → List X → Bool
+  | [], _ => false
+  | f :: tl, seen => bif f.x == 0 then conflictSeen tl seen else g3 f seen || conflictSeen tl (f :: seen)
 def v0 (mode:Bool) (dom:ℕ) (bits:List ℕ) (e n:ℕ) (xs:List X) (F:ℕ->ℕ->ℕ->Bool):Bool :=
- if n=e then (decide (xs.Pairwise fun a b => j8 b a=false) && y8 mode dom bits [] xs) && F 0 1 1 else F 0 1 1
+ if n=e then (!conflictSeen xs [] && y8 mode dom bits [] xs) && F 0 1 1 else F 0 1 1
 def r6 (ttT ttF:ℕ) (v:List W):Bool :=
  @List.rec _ (fun _=>Bool) false
   (fun w _ ih =>
@@ -2653,6 +2656,21 @@ lemma j7 {f:X} {m:List X}:g3 f m=true ↔ ∃ e∈m,j8 f e=true:=by
   change (selectBool (g3 f m) true (j8 f e))=true ↔ _
   rw [bR]
   cases h:j8 f e <;> simp [ih,h]
+theorem conflictSeen_false {xs seen : List X}
+    (hp : xs.Pairwise fun a b => j8 b a = false)
+    (hm : ∀ a ∈ xs, ∀ b ∈ seen, j8 a b = false) : conflictSeen xs seen = false := by
+  induction xs generalizing seen with
+  | nil => rfl
+  | cons f tl ih =>
+    obtain ⟨hf, ht⟩ := List.pairwise_cons.mp hp
+    have hg : g3 f seen = false := by
+      apply Bool.eq_false_iff.mpr
+      rintro h
+      obtain ⟨b, hb, hh⟩ := j7.mp h
+      simp [hm f (by simp) b hb] at hh
+    cases h : f.x == 0 <;> simp only [conflictSeen, h, cond, hg, Bool.false_or] <;>
+      apply ih ht <;> grind
+
 lemma a7 {x y:List X} {e:X}:e∈b4 x y ↔ e∈x\/e∈y:=by
  induction x with
  | nil=>simp [b4]
@@ -4910,7 +4928,7 @@ lemma frontier_failure {k k' z:ℕ} {v:List W} {S:Finset ℕ}
       ⟨hKS,fun h=>Bool.noConfusion h,fun x hx _=>Or.inl (Nat.eq_zero_of_le_zero (hKS.lab x hx))⟩
      exact u6 hKP0 hs.rep hmap hxok haux (by simp) (by simp) (fun u hu=>⟨hu,by simp⟩)
       (fun y hy _=>by obtain ⟨w,hw,rfl⟩:=hs.rep.mem.1 hy;obtain ⟨u,hu,rfl⟩:=List.mem_map.1 (hmap.symm▸hw);exact ⟨u,hu,rfl⟩)
-    simp [v0,eq,hrect,d9] at h ⊢; exact h (by simpa using hj0t)
+    simp [v0,eq,conflictSeen_false hrect (seen:=[]) (by simp),d9] at h ⊢; exact h (by simpa using hj0t)
   · simpa [v0,eq,d9] using h
 theorem O8:∀ (fuel:ℕ) (R:ℕ->ℕ) (k ls0 z:ℕ) (v:List W) (S:Finset ℕ),E1 mode dom tm fm g (bif mode then a6 fm else a6 tm) fuel k ls0 z v=false->p4 mode dom mz P tm k z v S->Cod R v->∀ k' ≤ k,Canon mz tm R ls0 k' S->(∀ q < k',¬ Sol Z0 mz tm q (C mz S))->False:=by
  intro fuel
@@ -6259,9 +6277,6 @@ open PEqualNP.Outside.V_meta_124337__k17_aux
 def phaseMask1 : Nat := gateMask120
 def phaseMask2 : Nat := gateMask119
 def phaseMask3 : Nat := gateMask114
-def phaseMask4 : Nat := gateMask115
-def phaseMask5 : Nat := gateMask112
-def phaseMask6 : Nat := gateMask44
 def phaseMask7 : Nat := gateMask43
 def phaseMask8 : Nat := 0x80000000000000000000000000000
 def phaseMask9 : Nat := 0x2000000000000000000000000000
@@ -6269,7 +6284,6 @@ def phaseMask10 : Nat := gateMask54
 def phaseMask11 : Nat := gateMask10
 def phaseMask12 : Nat := 0x20000000000000000000
 def phaseMask13 : Nat := 0x2000000000000000000
-def phaseMask14 : Nat := 0x8000000000000000000
 
 def embedRow (x : BitVec 25) (start : Nat) : BitVec 6 :=
   x.extractLsb' (start+4) 1 ++ (0 : BitVec 1) ++ x.extractLsb' start 4
@@ -6408,10 +6422,9 @@ private theorem sub2 : Imp 0xbc0bc0bef 9 := impE (by decide) (by decide) (by dec
 private theorem sub3 : Imp 0xbc002fbef 11 := impE (by decide) (by decide) (by decide +kernel)
 private theorem sub4 : Imp 0xbefbef 10 := impE (by decide) (by decide) (by decide +kernel)
 private theorem sub5 : Imp 0xb80baebae 10 := impE (by decide) (by decide) (by decide +kernel)
-private theorem sub7 : Imp 0xac0aebaeb 11 := impE (by decide) (by decide) (by decide +kernel)
 private theorem sub8 : Imp 0x9c09e79e7 10 := impE (by decide) (by decide) (by decide +kernel)
 private theorem sub9 : Imp 0x3c03cf3cf 11 := impE (by decide) (by decide) (by decide +kernel)
-private def hintscert : List (Nat × Nat) := [(50478379055, 10), (50478189551, 9), (50466061295, 11), (12516335, 10), (49404373934, 10), (46182349547, 11), (41886317031, 10), (16110121935, 11)]
+private def hintscert : List (Nat × Nat) := [(50478379055, 10), (50478189551, 9), (50466061295, 11), (12516335, 10), (49404373934, 10), (41886317031, 10), (16110121935, 11)]
 abbrev certTest := @tested inferInstance inferInstance hintscert 0xbc0befbef 12
 def part9 := certTest [⟨keyBit 47, gateMask46, 0, FF, 1⟩] (by decide +kernel)
 def part10 := certTest [⟨keyBit 73, gateMask41, 0, FF, 1⟩] (by decide +kernel)
@@ -6440,13 +6453,12 @@ private theorem cert : Imp 0xbc0befbef 13 := by
   apply imp_of_chk (M:=shardscert) (Q:=hintscert) (by decide) (by decide) (by decide)
 
   · intro e he; simp only [hintscert,List.mem_cons,List.not_mem_nil,or_false] at he
-    rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact sub1
     · exact sub2
     · exact sub3
     · exact sub4
     · exact sub5
-    · exact sub7
     · exact sub8
     · exact sub9
   · decide +kernel
